@@ -150,6 +150,8 @@ class QuoteCardSettings extends PluginSettingTab {
           this.plugin.settings.noteLang = v === "de" ? "de" : "en";
           await this.plugin.saveSettings();
         }));
+    // Version, damit man auf jedem Gerät sieht, welche Fassung geladen ist (z. B. iPhone nach iCloud-Abgleich)
+    containerEl.createEl("p", { cls: "setting-item-description qc-version", text: "Compass " + ((this.plugin.manifest && this.plugin.manifest.version) || "") });
     const tabs = containerEl.createDiv({ cls: "qc-settings-tabs", attr: { role: "group", "aria-label": T.tabsAria } });
     for (const key of ["quotes", "notes", "howto"]) {
       const b = tabs.createEl("button", { text: T.tabs[key], cls: "qc-settings-tab" + (this.section === key ? " is-active" : "") });
