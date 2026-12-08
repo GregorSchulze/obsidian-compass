@@ -29,6 +29,6 @@ test("Grain: Stärke 0 schaltet ab, ohne Canvas kein Fehler", () => {
   assert.equal(off["--qc-grain-image"], "none");
   const noCanvas = lib.grainVars(lib.DEFAULTS, { createElement: () => ({ getContext: () => null }) });
   assert.equal(noCanvas["--qc-grain-image"], "none");
-  assert.equal(noCanvas["--qc-grain-size"], "128px", "128 px Kachel × Größe 1");
+  assert.equal(noCanvas["--qc-grain-size"], "166px", "128 px Kachel × Größe 1,3");
   assert.equal(lib.grainCanvas(null, 0.5), null);
 });

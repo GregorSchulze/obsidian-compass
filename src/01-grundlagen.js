@@ -26,8 +26,8 @@ const DEFAULTS = {
   quoteTheme: "blau",
   // Körnung (Grain) auf Zitatkarten und Teilen-Bildern: Stärke in %, Korngröße in px, Kontrast in %
   grainStrength: 18,
-  grainSize: 1,
-  grainContrast: 85,
+  grainSize: 1.3,
+  grainContrast: 100,
   quotesFolder: "40 Quotes",
   categoryThemes: {},
   shareFormat: "story",
@@ -114,7 +114,7 @@ function grainCanvas(doc, contrast) {
   for (let y = 0; y < GRAIN_TILE; y++) {
     for (let x = 0; x < GRAIN_TILE; x++) {
       const n = 0.8 * gauss() + 0.35 * clump[(y >> 1) * half + (x >> 1)];
-      const v = Math.max(0, Math.min(255, Math.round(128 + n * 127 * contrast)));
+      const v = Math.max(0, Math.min(255, Math.round(128 + n * 190 * contrast)));
       const i = (y * GRAIN_TILE + x) * 4;
       img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
       img.data[i + 3] = 255;
