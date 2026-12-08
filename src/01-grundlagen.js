@@ -25,8 +25,8 @@ const DEFAULTS = {
   sourceUppercase: true,
   quoteTheme: "blau",
   // Körnung (Grain) auf Zitatkarten und Teilen-Bildern: Stärke in %, Korngröße in px, Kontrast in %
-  grainStrength: 18,
-  grainSize: 1.3,
+  grainStrength: 27,
+  grainSize: 1,
   grainContrast: 100,
   quotesFolder: "40 Quotes",
   categoryThemes: {},
@@ -82,7 +82,20 @@ const safeColor = (s, fallback) => (/^#[0-9a-f]{6}$/i.test(s) ? s : fallback);
 // Gerechnet wird in Gerätepixeln und 1:1 angezeigt: kein Hochskalieren, also keine Blöcke und keine Nahtlinien.
 const GRAIN_TILE = 200; // Kachel in CSS-Pixeln
 const GRAIN_SPREAD = 0.3; // Streuung des Korns vor der Deckkraft
-const GRAIN_ALPHA = 300; // Deckkraft je Einheit Abweichung, bei Kontrast 100 %
+const GRAIN_ALPHA = 380; // Deckkraft je Einheit Abweichung, bei Kontrast 100 %
+const GRAIN_EDGE = 0.6; // unter 1: härtere Kornkanten
+const GRAIN_GAIN = 0.45; // Stärke → Deckkraft, bezogen auf die hellste Kornsorte
+// Helle Körner fallen auf hellen Flächen kaum auf, dunkle nicht auf dunklen. Darum gibt es zwei Kacheln:
+// für helle Karten (Bezugshelligkeit 0,82) und für dunkle (0,18). Die Gewichte sorgen dafür, dass helle und
+// dunkle Körner die Fläche gleich stark aufhellen bzw. abdunkeln, so funkelt das Korn wie auf Film.
+const GRAIN_LUM = { light: 0.82, dark: 0.18 };
+function grainWeights(lum) {
+  const l = Math.min(0.92, Math.max(0.08, Number(lum) || GRAIN_LUM.light));
+  const white = 1 / (1 - l), black = 1 / l, boost = Math.max(white, black);
+  return { white: white / boost, black: black / boost, boost };
+}
+// Deckkraft der Kachel für eine Fläche dieser Helligkeit
+const grainOpacity = (g, lum) => (grainOn(g) ? Math.min(1, g.strength * GRAIN_GAIN * grainWeights(lum).boost) : 0);
 const clampNum = (v, min, max, fallback) => {
   if (v === null || v === undefined || v === "") return fallback;
   const n = Number(v);
@@ -96,27 +109,33 @@ const grainValues = (s) => ({
 const grainOn = (g) => g.strength > 0 && g.contrast > 0;
 
 // Box-Weichzeichner mit Umlauf an den Rändern: die Kachel bleibt nahtlos. Zwei Durchgänge ähneln einem Gauß.
-function blurWrap(a, size, r) {
-  if (!(r >= 1) || r * 2 >= size) return;
-  const tmp = new Float32Array(a.length), w = 2 * r + 1;
-  const wrap = (i) => ((i % size) + size) % size;
-  for (let pass = 0; pass < 2; pass++) {
-    for (let y = 0; y < size; y++) {
-      const row = y * size;
-      let sum = 0;
-      for (let k = -r; k <= r; k++) sum += a[row + wrap(k)];
-      for (let x = 0; x < size; x++) {
-        tmp[row + x] = sum / w;
-        sum += a[row + wrap(x + r + 1)] - a[row + wrap(x - r)];
-      }
-    }
+// Nahtloser Gauß-Weichzeichner: die Ränder laufen um, damit die Kachel ohne Kante wiederholt werden kann.
+// sigma in Pixeln, auch Bruchteile, damit die Korngröße stufenlos wirkt.
+function gaussWrap(a, size, sigma) {
+  if (!(sigma >= 0.3)) return;
+  const r = Math.min(Math.ceil(sigma * 3), (size >> 1) - 1);
+  if (r < 1) return;
+  const k = new Float32Array(2 * r + 1);
+  let total = 0;
+  for (let i = -r; i <= r; i++) total += (k[i + r] = Math.exp(-(i * i) / (2 * sigma * sigma)));
+  for (let i = 0; i < k.length; i++) k[i] /= total;
+  const idx = new Int32Array(size + 2 * r);
+  for (let i = 0; i < idx.length; i++) idx[i] = (((i - r) % size) + size) % size;
+  const tmp = new Float32Array(a.length);
+  for (let y = 0; y < size; y++) {
+    const row = y * size;
     for (let x = 0; x < size; x++) {
-      let sum = 0;
-      for (let k = -r; k <= r; k++) sum += tmp[wrap(k) * size + x];
-      for (let y = 0; y < size; y++) {
-        a[y * size + x] = sum / w;
-        sum += tmp[wrap(y + r + 1) * size + x] - tmp[wrap(y - r) * size + x];
-      }
+      let v = 0;
+      for (let j = 0; j < k.length; j++) v += k[j] * a[row + idx[x + j]];
+      tmp[row + x] = v;
+    }
+  }
+  for (let y = 0; y < size; y++) {
+    const row = y * size;
+    for (let x = 0; x < size; x++) {
+      let v = 0;
+      for (let j = 0; j < k.length; j++) v += k[j] * tmp[idx[y + j] * size + x];
+      a[row + x] = v;
     }
   }
 }
@@ -128,10 +147,11 @@ function unitNoise(a) {
   for (let i = 0; i < a.length; i++) a[i] = (a[i] - mean) / sd;
 }
 
-// Weiches, nahtloses Filmkorn als Canvas; null, wenn kein Canvas zur Verfügung steht.
+// Nahtloses Filmkorn als Canvas; null, wenn kein Canvas zur Verfügung steht.
 // feature: Korngröße in Pixeln der Kachel, tile: Kantenlänge in Pixeln.
-// Feines Korn plus eine weichere, gröbere Lage, damit die Körner leicht klumpen wie bei Film.
-function grainCanvas(doc, contrast, feature, tile) {
+// Das Korn ist ein Bandpass: Rauschen in Korngröße, davon die groben Anteile abgezogen. So bleiben die Körner scharf
+// und es entstehen keine weichen Wolken. Eine leichte gröbere Lage lässt sie wie bei Film etwas klumpen, bei grobem Korn mehr.
+function grainCanvas(doc, contrast, feature, tile, lum) {
   feature = Math.max(0.5, Number(feature) || 1);
   tile = Math.max(16, Math.round(Number(tile) || GRAIN_TILE));
   const cv = doc && typeof doc.createElement === "function" ? doc.createElement("canvas") : null;
@@ -149,16 +169,32 @@ function grainCanvas(doc, contrast, feature, tile) {
   const gauss = () => rnd() + rnd() + rnd() - 1.5;
   const fine = new Float32Array(n), clump = new Float32Array(n);
   for (let i = 0; i < n; i++) { fine[i] = gauss(); clump[i] = gauss(); }
-  blurWrap(fine, tile, Math.round((feature - 1) / 2));
-  blurWrap(clump, tile, Math.max(1, Math.round(feature * 1.25)));
+  // Korn in Korngröße, davon die groben Anteile abgezogen (Bandpass), damit keine weichen Wolken entstehen
+  const sigma = Math.max(0, (feature - 1.4) * 0.7);
+  gaussWrap(fine, tile, sigma);
+  const low = Float32Array.from(fine);
+  gaussWrap(low, tile, 2 * sigma + 1.5);
+  for (let i = 0; i < n; i++) fine[i] -= 0.75 * low[i];
+  gaussWrap(clump, tile, Math.max(1, 0.9 * feature));
   unitNoise(fine);
   unitNoise(clump);
+  // Klumpen nur andeutungsweise bei feinem Korn (Korngröße in CSS-Pixeln unter 1), etwas mehr bei grobem
+  const wc = Math.min(0.35, Math.max(0.1, (feature / Math.max(1, tile / GRAIN_TILE) - 0.8) * 0.5));
+  const wf = Math.sqrt(1 - wc * wc);
+  // Harte Kornkanten: Werte nahe null werden gespreizt, so wechselt hell und dunkel steil statt weich verlaufend
+  const mix = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = wf * fine[i] + wc * clump[i];
+    mix[i] = Math.sign(v) * Math.pow(Math.abs(v), GRAIN_EDGE);
+  }
+  unitNoise(mix);
+  const wt = grainWeights(lum);
   const img = c.createImageData(tile, tile);
   for (let i = 0; i < n; i++) {
-    const v = (0.85 * fine[i] + 0.45 * clump[i]) * GRAIN_SPREAD;
+    const v = mix[i] * GRAIN_SPREAD;
     const o = i * 4;
     img.data[o] = img.data[o + 1] = img.data[o + 2] = v > 0 ? 255 : 0;
-    img.data[o + 3] = Math.min(255, Math.round(Math.abs(v) * GRAIN_ALPHA * contrast));
+    img.data[o + 3] = Math.min(255, Math.round(Math.abs(v) * GRAIN_ALPHA * contrast * (v > 0 ? wt.white : wt.black)));
   }
   c.putImageData(img, 0, 0);
   return cv;
@@ -168,9 +204,9 @@ function grainCanvas(doc, contrast, feature, tile) {
 // Die Standardwerte in DEFAULTS entsprechen „16mm“.
 const GRAIN_PRESETS = {
   digital: { grainStrength: 0, grainSize: 1, grainContrast: 0 },
-  "70mm": { grainStrength: 10, grainSize: 1, grainContrast: 70 },
-  "35mm": { grainStrength: 14, grainSize: 0.9, grainContrast: 90 },
-  "16mm": { grainStrength: 18, grainSize: 1.3, grainContrast: 100 },
+  "70mm": { grainStrength: 11, grainSize: 0.8, grainContrast: 100 },
+  "35mm": { grainStrength: 18, grainSize: 0.9, grainContrast: 100 },
+  "16mm": { grainStrength: 27, grainSize: 1, grainContrast: 100 },
 };
 // Welche Stufe passt zu diesen Einstellungen? „custom“, wenn eigene Werte eingestellt sind
 function grainPresetOf(s) {
@@ -191,36 +227,42 @@ const grainText = () => GRAIN_TEXT[uiLang()];
 // CSS-Variablen für die Körnung der Zitatkarten. Die Kachel entsteht in Gerätepixeln (Retina 2×, iPhone 3×)
 // und wird als kleine Bild-Adresse (blob:) gesetzt. Neu gerechnet wird nur, wenn sich Kontrast, Größe oder Auflösung ändern;
 // bis die neue Kachel fertig ist, bleibt die alte stehen. onReady zeichnet danach neu.
-let grainCache = { key: "", url: "none", pending: "", blob: "" };
+const grainCache = { light: { key: "", url: "none", pending: "", blob: "" }, dark: { key: "", url: "none", pending: "", blob: "" } };
 function grainVars(s, doc, onReady) {
   const g = grainValues(s);
   if (grainOn(g)) {
     const win = doc && doc.defaultView;
     const dpr = Math.min(3, Math.max(1, Number(win && win.devicePixelRatio) || 1));
     const tilePx = Math.round(GRAIN_TILE * dpr);
-    const key = [g.contrast, g.size, tilePx].join("|");
-    if (grainCache.key !== key && grainCache.pending !== key) makeGrainImage(doc, g.contrast, g.size * dpr, tilePx, key, onReady);
+    for (const kind of ["light", "dark"]) {
+      const key = [g.contrast, g.size, tilePx, kind].join("|");
+      const cache = grainCache[kind];
+      if (cache.key !== key && cache.pending !== key) makeGrainImage(doc, g.contrast, g.size * dpr, tilePx, key, kind, onReady);
+    }
   }
   return {
-    "--qc-grain-image": grainOn(g) ? grainCache.url : "none",
+    "--qc-grain-image": grainOn(g) ? grainCache.light.url : "none",
+    "--qc-grain-image-dark": grainOn(g) ? grainCache.dark.url : "none",
     "--qc-grain-size": GRAIN_TILE + "px",
-    "--qc-grain-opacity": String(grainOn(g) ? g.strength : 0),
+    "--qc-grain-opacity": String(grainOpacity(g, GRAIN_LUM.light)),
+    "--qc-grain-opacity-dark": String(grainOpacity(g, GRAIN_LUM.dark)),
   };
 }
-function makeGrainImage(doc, contrast, feature, tilePx, key, onReady) {
+function makeGrainImage(doc, contrast, feature, tilePx, key, kind, onReady) {
   let cv = null;
-  try { cv = grainCanvas(doc, contrast, feature, tilePx); } catch (e) { cv = null; }
+  try { cv = grainCanvas(doc, contrast, feature, tilePx, GRAIN_LUM[kind]); } catch (e) { cv = null; }
   if (!cv) return;
+  const cache = grainCache[kind];
   const done = (url, blobUrl) => {
-    if (grainCache.blob) { try { URL.revokeObjectURL(grainCache.blob); } catch (e) { /* schon frei */ } }
-    grainCache = { key, url, pending: "", blob: blobUrl || "" };
+    if (cache.blob) { try { URL.revokeObjectURL(cache.blob); } catch (e) { /* schon frei */ } }
+    Object.assign(cache, { key, url, pending: "", blob: blobUrl || "" });
     if (typeof onReady === "function") onReady();
   };
   if (typeof cv.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
-    grainCache.pending = key;
+    cache.pending = key;
     cv.toBlob((blob) => {
-      if (grainCache.pending !== key) return; // inzwischen neuere Werte
-      if (!blob) { grainCache.pending = ""; return; }
+      if (cache.pending !== key) return; // inzwischen neuere Werte
+      if (!blob) { cache.pending = ""; return; }
       const u = URL.createObjectURL(blob);
       done('url("' + u + '")', u);
     }, "image/png");
@@ -236,13 +278,19 @@ function paintGrain(c, w, h, s, scale) {
   const g = grainValues(s);
   if (!grainOn(g)) return;
   const feature = g.size * (scale || 1);
-  const key = g.contrast + "|" + feature.toFixed(3);
-  if (shareGrain.key !== key) shareGrain = { key, tile: grainCanvas(c.canvas.ownerDocument || activeDocument, g.contrast, feature, 512) };
+  // Helligkeit der Fläche an der Ecke messen, damit helle und dunkle Körner gleich stark wirken
+  let lum = GRAIN_LUM.light;
+  try {
+    const px = c.getImageData(2, 2, 1, 1).data;
+    lum = Math.round(((px[0] + px[1] + px[2]) / 765) * 20) / 20;
+  } catch (e) { /* ohne Lesezugriff: helle Fläche annehmen */ }
+  const key = [g.contrast, feature.toFixed(3), lum].join("|");
+  if (shareGrain.key !== key) shareGrain = { key, tile: grainCanvas(c.canvas.ownerDocument || activeDocument, g.contrast, feature, 512, lum) };
   if (!shareGrain.tile) return;
   const pattern = c.createPattern(shareGrain.tile, "repeat");
   if (!pattern) return;
   c.save();
-  c.globalAlpha = g.strength;
+  c.globalAlpha = grainOpacity(g, lum);
   c.fillStyle = pattern;
   c.fillRect(0, 0, w, h);
   c.restore();

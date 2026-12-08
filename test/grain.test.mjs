@@ -12,9 +12,9 @@ const obsidian = { Plugin: Base, MarkdownRenderChild: Base, PluginSettingTab: Ba
   MarkdownView: Base, Notice: Base, Platform: { isMobile: false }, setIcon() {} };
 const lib = new Function("module", "require", src + "\nreturn { grainValues, grainVars, grainCanvas, grainPresetOf, GRAIN_PRESETS, GRAIN_TEXT, THEMES, themeKey, NOTE_DEFAULTS, DEFAULTS };")({ exports: {} }, () => obsidian);
 
-test("Grain: Standard ist eine leichte Körnung", () => {
+test("Grain: Standard ist eine deutliche, aber nicht volle Körnung", () => {
   const g = lib.grainValues(lib.DEFAULTS);
-  assert.ok(g.strength > 0 && g.strength <= 0.2, "leicht: " + g.strength);
+  assert.ok(g.strength > 0 && g.strength <= 0.3, "Standard: " + g.strength);
   assert.ok(g.contrast > 0);
 });
 

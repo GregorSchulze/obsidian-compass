@@ -23,6 +23,18 @@
   background-size: var(--qc-grain-size, 192px);
   opacity: var(--qc-grain-opacity, 0);
 }
+/* Dunkle Karten bekommen eine eigene Kachel: dort müssen die hellen Körner tragen, auf hellen Karten die dunklen */
+body.qc-mode-dark .quote-card::before,
+body.qc-mode-auto.theme-dark .quote-card::before,
+.quote-card-preview.qc-force-dark .quote-card::before,
+.quote-card.is-schwarz::before {
+  background-image: var(--qc-grain-image-dark, none);
+  opacity: var(--qc-grain-opacity-dark, 0);
+}
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is-schwarz)::before {
+  background-image: var(--qc-grain-image, none);
+  opacity: var(--qc-grain-opacity, 0);
+}
 /* Dunkel: fest eingestellt oder automatisch, wenn Obsidian dunkel ist */
 body.qc-mode-dark .quote-card,
 body.qc-mode-auto.theme-dark .quote-card {
