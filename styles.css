@@ -6,6 +6,23 @@
   border-radius: var(--qc-radius, 12px);
   margin: 0 0 1.5em;
 }
+/* Körnung (Grain): eigene Ebene über der Kartenfarbe und unter dem Text. Werte aus Einstellungen → Quotes → Grain. */
+.quote-card {
+  position: relative;
+  isolation: isolate;
+}
+.quote-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--qc-grain-image, none);
+  background-size: var(--qc-grain-size, 192px);
+  opacity: var(--qc-grain-opacity, 0);
+  mix-blend-mode: overlay;
+}
 /* Dunkel: fest eingestellt oder automatisch, wenn Obsidian dunkel ist */
 body.qc-mode-dark .quote-card,
 body.qc-mode-auto.theme-dark .quote-card {

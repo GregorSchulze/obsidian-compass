@@ -22,6 +22,9 @@ const SETTINGS_TEXT = {
     allCategoriesDesc: "Hebt alle Zuordnungen auf. Danach haben alle Zitatkarten das Standard-Thema.", clear: "Zuordnungen aufheben",
     customDesc: "Gelten für Zitatkarten mit dem Thema „Eigene Farben“.",
     bgLight: "Hintergrund hell", textLight: "Text hell", bgDark: "Hintergrund dunkel", textDark: "Text dunkel",
+    grain: "Körnung (Grain)", grainDesc: "Feine Körnung auf Zitatkarten und geteilten Bildern, wie bei Papier oder Film. Stärke 0 schaltet sie aus.",
+    grainStrength: "Stärke", grainStrengthDesc: "In Prozent. 0 = aus.", grainSize: "Größe", grainSizeDesc: "Größe der Körner in Pixeln.",
+    grainContrast: "Kontrast", grainContrastDesc: "Wie deutlich sich helle und dunkle Körner abheben, in Prozent.",
     card: "Karte", corners: "Ecken", cornersDesc: "Rundung der Ecken in Pixeln.", quote: "Zitat", font: "Schriftart", size: "Schriftgröße",
     sizeDesc: "Relativ zur normalen Textgröße.", weight: "Schriftdicke", lineHeight: "Zeilenabstand", markSize: "Größe des Anführungszeichens",
     markSizeDesc: "Relativ zur Schriftgröße des Zitats.", sourceLine: "Quellenzeile", uppercase: "Großbuchstaben",
@@ -78,6 +81,9 @@ const SETTINGS_TEXT = {
     allCategoriesDesc: "Removes all assignments. Afterwards every quote card has the default theme.", clear: "Remove assignments",
     customDesc: "Apply to quote cards with the theme “Custom colours”.",
     bgLight: "Background light", textLight: "Text light", bgDark: "Background dark", textDark: "Text dark",
+    grain: "Grain", grainDesc: "Fine grain on quote cards and shared images, like paper or film. Strength 0 turns it off.",
+    grainStrength: "Strength", grainStrengthDesc: "In percent. 0 = off.", grainSize: "Size", grainSizeDesc: "Grain size in pixels.",
+    grainContrast: "Contrast", grainContrastDesc: "How clearly light and dark grains stand out, in percent.",
     card: "Card", corners: "Corners", cornersDesc: "Corner radius in pixels.", quote: "Quote", font: "Font", size: "Font size",
     sizeDesc: "Relative to the normal text size.", weight: "Font weight", lineHeight: "Line height", markSize: "Size of the quotation mark",
     markSizeDesc: "Relative to the quote’s font size.", sourceLine: "Source line", uppercase: "Capital letters",
@@ -287,6 +293,13 @@ class QuoteCardSettings extends PluginSettingTab {
 
     new Setting(containerEl).setName(T.card).setHeading();
     slider(T.corners, T.cornersDesc, "radius", 0, 32, 1);
+
+    // Körnung: wirkt auf die Karten (live in der Vorschau oben) und auf geteilte Bilder
+    new Setting(containerEl).setName(T.grain).setHeading();
+    containerEl.createEl("p", { cls: "setting-item-description", text: T.grainDesc });
+    slider(T.grainStrength, T.grainStrengthDesc, "grainStrength", 0, 40, 1);
+    slider(T.grainSize, T.grainSizeDesc, "grainSize", 0.5, 4, 0.1);
+    slider(T.grainContrast, T.grainContrastDesc, "grainContrast", 0, 100, 5);
 
     new Setting(containerEl).setName(T.quote).setHeading();
     font(T.font, "quoteFont");

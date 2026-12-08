@@ -24,6 +24,10 @@ const DEFAULTS = {
   sourceWeight: "400",
   sourceUppercase: true,
   quoteTheme: "blau",
+  // Körnung (Grain) auf Zitatkarten und Teilen-Bildern: Stärke in %, Korngröße in px, Kontrast in %
+  grainStrength: 16,
+  grainSize: 1.5,
+  grainContrast: 60,
   quotesFolder: "40 Quotes",
   categoryThemes: {},
   shareFormat: "story",
@@ -71,6 +75,84 @@ const safeLink = (v) => {
 
 const safeFont = (s) => String(s || "").replace(/[;{}<>\\]/g, "").trim();
 const safeColor = (s, fallback) => (/^#[0-9a-f]{6}$/i.test(s) ? s : fallback);
+
+// ---------- Körnung (Grain) ----------
+// Ein kleines Rauschbild, mit festem Startwert, damit es überall gleich aussieht. Mittelgrau verändert nichts,
+// hellere und dunklere Punkte hellen auf oder dunkeln ab (Mischmodus „Overlay“).
+const GRAIN_TILE = 128;
+const clampNum = (v, min, max, fallback) => {
+  if (v === null || v === undefined || v === "") return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+const grainValues = (s) => ({
+  strength: clampNum(s && s.grainStrength, 0, 40, DEFAULTS.grainStrength) / 100,
+  size: clampNum(s && s.grainSize, 0.5, 4, DEFAULTS.grainSize),
+  contrast: clampNum(s && s.grainContrast, 0, 100, DEFAULTS.grainContrast) / 100,
+});
+const grainOn = (g) => g.strength > 0 && g.contrast > 0;
+
+// Rauschkachel als Canvas; null, wenn kein Canvas zur Verfügung steht
+function grainCanvas(doc, contrast) {
+  const cv = doc && typeof doc.createElement === "function" ? doc.createElement("canvas") : null;
+  const c = cv && cv.getContext && cv.getContext("2d");
+  if (!c) return null;
+  cv.width = cv.height = GRAIN_TILE;
+  const img = c.createImageData(GRAIN_TILE, GRAIN_TILE);
+  let seed = 0x2f6b3a91;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.max(0, Math.min(255, Math.round(128 + (rnd() - 0.5) * 255 * contrast)));
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  return cv;
+}
+
+// CSS-Variablen für die Körnung der Zitatkarten. Die Kachel wird nur neu gerechnet, wenn sich der Kontrast ändert.
+let grainCache = { key: "", url: "none" };
+function grainVars(s, doc) {
+  const g = grainValues(s);
+  let url = "none";
+  if (grainOn(g)) {
+    const key = String(g.contrast);
+    if (grainCache.key !== key) {
+      let next = "none";
+      try { const cv = grainCanvas(doc, g.contrast); if (cv) next = 'url("' + cv.toDataURL("image/png") + '")'; } catch (e) { next = "none"; }
+      grainCache = { key, url: next };
+    }
+    url = grainCache.url;
+  }
+  return {
+    "--qc-grain-image": url,
+    "--qc-grain-size": Math.round(GRAIN_TILE * g.size) + "px",
+    "--qc-grain-opacity": String(grainOn(g) ? g.strength : 0),
+  };
+}
+
+// Körnung in ein Bild zeichnen (Teilen-Bild). „scale“ gleicht die Bildbreite an die Karte am Bildschirm an.
+function paintGrain(c, w, h, s, scale) {
+  const g = grainValues(s);
+  if (!grainOn(g)) return;
+  const tile = grainCanvas(c.canvas.ownerDocument || activeDocument, g.contrast);
+  if (!tile) return;
+  const pattern = c.createPattern(tile, "repeat");
+  if (!pattern) return;
+  if (typeof pattern.setTransform === "function" && typeof DOMMatrix === "function") pattern.setTransform(new DOMMatrix().scale(g.size * (scale || 1)));
+  c.save();
+  c.imageSmoothingEnabled = true;
+  c.globalAlpha = g.strength;
+  c.globalCompositeOperation = "overlay";
+  c.fillStyle = pattern;
+  c.fillRect(0, 0, w, h);
+  c.restore();
+}
 
 // Kontrast nach WCAG
 const luminance = (hex) => {

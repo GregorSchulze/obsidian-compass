@@ -308,6 +308,8 @@ async function drawShareImages(data, style, format, opts) {
     const cs = (px) => { if ("letterSpacing" in c) c.letterSpacing = px; };
     c.fillStyle = style.bg;
     c.fillRect(0, 0, w, h);
+    // Körnung wie auf der Karte; das Bild ist breiter als eine Karte am Bildschirm, darum größer skaliert
+    paintGrain(c, w, h, PLUGIN ? PLUGIN.settings : DEFAULTS, w / 600);
     // Feiner Rahmen, außerhalb der Safezone und innerhalb dessen, was das Profilraster zeigt
     if (opts.frame) {
       const fx = fmt.crop ? fmt.crop.side + 4 : 48;

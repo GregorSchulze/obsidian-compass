@@ -290,6 +290,7 @@ const HOWTO = {
       tips: [
         "Das Zitat kommt aus dem Notiznamen oder aus der Eigenschaft „quote“.",
         "Die Quellenzeile kommt aus „author“, „source“ und „stelle“, der Link aus „link“, die Übersetzung aus „übersetzung“.",
+        "Körnung (Grain): Einstellungen → Quotes → Grain mit Stärke, Größe und Kontrast. Sie wirkt auch auf geteilte Bilder, Stärke 0 schaltet sie aus.",
       ],
     },
     {
@@ -417,6 +418,7 @@ const HOWTO = {
       tips: [
         "The quote comes from the note name or from the property “quote”.",
         "The source line comes from “author”, “source” and “location”, the link from “link”, the translation from “translation”.",
+        "Grain: Settings → Quotes → Grain with strength, size and contrast. It also applies to shared images; strength 0 turns it off.",
       ],
     },
     {
