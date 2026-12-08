@@ -22,10 +22,9 @@ const SETTINGS_TEXT = {
     allCategoriesDesc: "Hebt alle Zuordnungen auf. Danach haben alle Zitatkarten das Standard-Thema.", clear: "Zuordnungen aufheben",
     customDesc: "Gelten für Zitatkarten mit dem Thema „Eigene Farben“.",
     bgLight: "Hintergrund hell", textLight: "Text hell", bgDark: "Hintergrund dunkel", textDark: "Text dunkel",
-    grain: "Körnung (Grain)", grainDesc: "Feine Körnung auf Zitatkarten und geteilten Bildern, wie bei Papier oder Film. Stärke 0 schaltet sie aus.",
-    grainPreset: "Stufe", grainPresetDesc: "Benannt nach Filmformaten: je größer der Film, desto feiner das Korn. Mit den Reglern darunter stellst du eigene Werte ein.",
-    grainStrength: "Stärke", grainStrengthDesc: "In Prozent. 0 = aus.", grainSize: "Größe", grainSizeDesc: "Größe der Körner in Pixeln.",
-    grainContrast: "Kontrast", grainContrastDesc: "Wie deutlich sich helle und dunkle Körner abheben, in Prozent.",
+    grain: "Körnung (Grain)", grainDesc: "Filmkorn auf Zitatkarten und geteilten Bildern. Beim Teilen lässt es sich je Bild anpassen.",
+    grainOnDesc: "Ein- oder ausschalten.", grainAmountDesc: "Von 0 bis 10.",
+    grainTypeDesc: "Nachgebildet nach echtem Film: Silberkörner in mehreren Schichten, von fein (ISO 100) bis körnig (Schwarzweiß, ISO 3200).",
     card: "Karte", corners: "Ecken", cornersDesc: "Rundung der Ecken in Pixeln.", quote: "Zitat", font: "Schriftart", size: "Schriftgröße",
     sizeDesc: "Relativ zur normalen Textgröße.", weight: "Schriftdicke", lineHeight: "Zeilenabstand", markSize: "Größe des Anführungszeichens",
     markSizeDesc: "Relativ zur Schriftgröße des Zitats.", sourceLine: "Quellenzeile", uppercase: "Großbuchstaben",
@@ -82,10 +81,9 @@ const SETTINGS_TEXT = {
     allCategoriesDesc: "Removes all assignments. Afterwards every quote card has the default theme.", clear: "Remove assignments",
     customDesc: "Apply to quote cards with the theme “Custom colours”.",
     bgLight: "Background light", textLight: "Text light", bgDark: "Background dark", textDark: "Text dark",
-    grain: "Grain", grainDesc: "Fine grain on quote cards and shared images, like paper or film. Strength 0 turns it off.",
-    grainPreset: "Level", grainPresetDesc: "Named after film formats: the larger the film, the finer the grain. Use the sliders below for your own values.",
-    grainStrength: "Strength", grainStrengthDesc: "In percent. 0 = off.", grainSize: "Size", grainSizeDesc: "Grain size in pixels.",
-    grainContrast: "Contrast", grainContrastDesc: "How clearly light and dark grains stand out, in percent.",
+    grain: "Grain", grainDesc: "Film grain on quote cards and shared images. When sharing, you can adjust it per image.",
+    grainOnDesc: "Turn it on or off.", grainAmountDesc: "From 0 to 10.",
+    grainTypeDesc: "Modelled on real film: silver grains in several layers, from fine (ISO 100) to grainy (black and white, ISO 3200).",
     card: "Card", corners: "Corners", cornersDesc: "Corner radius in pixels.", quote: "Quote", font: "Font", size: "Font size",
     sizeDesc: "Relative to the normal text size.", weight: "Font weight", lineHeight: "Line height", markSize: "Size of the quotation mark",
     markSizeDesc: "Relative to the quote’s font size.", sourceLine: "Source line", uppercase: "Capital letters",
@@ -301,31 +299,38 @@ class QuoteCardSettings extends PluginSettingTab {
     // Körnung: wirkt auf die Karten (live in der Vorschau oben) und auf geteilte Bilder
     new Setting(containerEl).setName(T.grain).setHeading();
     containerEl.createEl("p", { cls: "setting-item-description", text: T.grainDesc });
-    // Stufe wählen setzt die drei Regler; eigene Werte an den Reglern zeigen „Eigene“ an
+    // Bedienung wie bei Kada Cam: Schalter, Stärke 0–10 mit Zahl, darunter die Körnung als Knöpfe mit Muster
     const G = grainText();
-    let presetDrop = null;
-    const grainSliders = {};
-    new Setting(containerEl).setName(T.grainPreset).setDesc(T.grainPresetDesc)
-      .addDropdown((d) => {
-        presetDrop = d;
-        for (const k of Object.keys(GRAIN_PRESETS)) d.addOption(k, G.presets[k] + " · " + G.hints[k]);
-        d.addOption("custom", G.presets.custom);
-        d.setValue(grainPresetOf(s)).onChange(async (v) => {
-          if (!GRAIN_PRESETS[v]) return;
-          Object.assign(s, GRAIN_PRESETS[v]);
-          for (const [key, sl] of Object.entries(grainSliders)) sl.setValue(s[key]);
+    const grainRows = [];
+    const syncGrain = () => { for (const row of grainRows) row.toggleClass("qc-grain-off", s.grainOn === false); };
+    new Setting(containerEl).setName(G.on).setDesc(T.grainOnDesc)
+      .addToggle((t) => t.setValue(s.grainOn !== false).onChange(async (v) => { s.grainOn = v; syncGrain(); await save(); }));
+    let amountValue = null;
+    const amountRow = new Setting(containerEl).setName(G.strength).setDesc(T.grainAmountDesc)
+      .addSlider((sl) => sl.setLimits(0, 10, 0.1).setValue(grainValues(s).amount).setDynamicTooltip()
+        .onChange(async (v) => {
+          s.grainAmount = Math.round(v * 10) / 10;
+          if (amountValue) amountValue.setText(grainValues(s).amount.toFixed(1));
           await save();
-        });
+        }));
+    amountValue = amountRow.controlEl.createSpan({ cls: "qc-grain-value", text: grainValues(s).amount.toFixed(1) });
+    const typeRow = new Setting(containerEl).setName(G.type).setDesc(T.grainTypeDesc);
+    typeRow.settingEl.addClass("qc-grain-type-setting");
+    const typeBox = typeRow.controlEl.createDiv({ cls: "qc-grain-types" });
+    const typeButtons = Object.keys(GRAIN_TYPES).map((k) => {
+      const b = typeBox.createEl("button", { cls: "qc-grain-type", attr: { "aria-pressed": String(grainValues(s).type === k), "aria-label": G.types[k] + ", " + G.hints[k] } });
+      b.appendChild(grainThumb(activeDocument, k, 48));
+      b.createSpan({ cls: "qc-grain-type-name", text: G.types[k] });
+      b.createSpan({ cls: "qc-grain-type-hint", text: G.hints[k] });
+      b.addEventListener("click", async () => {
+        s.grainType = k;
+        for (const [key, btn] of typeButtons) btn.setAttr("aria-pressed", String(key === k));
+        await save();
       });
-    const grainSlider = (name, desc, key, min, max, step) => new Setting(containerEl).setName(name).setDesc(desc)
-      .addSlider((sl) => {
-        grainSliders[key] = sl;
-        sl.setLimits(min, max, step).setValue(s[key]).setDynamicTooltip()
-          .onChange(async (v) => { s[key] = v; await save(); if (presetDrop) presetDrop.setValue(grainPresetOf(s)); });
-      });
-    grainSlider(T.grainStrength, T.grainStrengthDesc, "grainStrength", 0, 40, 1);
-    grainSlider(T.grainSize, T.grainSizeDesc, "grainSize", 0.5, 4, 0.1);
-    grainSlider(T.grainContrast, T.grainContrastDesc, "grainContrast", 0, 100, 5);
+      return [k, b];
+    });
+    grainRows.push(amountRow.settingEl, typeRow.settingEl);
+    syncGrain();
 
     new Setting(containerEl).setName(T.quote).setHeading();
     font(T.font, "quoteFont");

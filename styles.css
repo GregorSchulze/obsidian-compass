@@ -35,6 +35,81 @@ body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is
   background-image: var(--qc-grain-image, none);
   opacity: var(--qc-grain-opacity, 0);
 }
+/* Grain-Einstellungen: Schalter, Stärke mit Zahl, Körnung als Knöpfe mit Muster */
+.qc-grain-value {
+  min-width: 2.4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+.qc-grain-off {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.qc-grain-type-setting {
+  flex-wrap: wrap;
+}
+.qc-grain-type-setting .setting-item-control {
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+.qc-grain-types {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(60px, 96px));
+  gap: 8px;
+}
+.qc-grain-types button.qc-grain-type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  height: auto;
+  padding: 6px 6px 7px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  border: 1.5px solid var(--background-modifier-border);
+  box-shadow: none;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  white-space: normal;
+}
+.qc-grain-types button.qc-grain-type[aria-pressed="true"] {
+  border-color: var(--interactive-accent);
+  color: var(--text-normal);
+}
+.qc-grain-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  image-rendering: pixelated;
+  display: block;
+  margin-bottom: 4px;
+}
+.qc-grain-type-name {
+  font-weight: 600;
+  color: var(--text-normal);
+}
+.qc-grain-type-hint {
+  font-size: 0.9em;
+}
+/* Teilen-Dialog: Stärke-Regler mit Zahl; ausgeschaltet blass */
+.qc-share-modal input.qc-share-range {
+  width: 120px;
+  align-self: center;
+}
+.qc-share-value {
+  align-self: center;
+  min-width: 2.2em;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.qc-share-group.is-off .qc-share-range,
+.qc-share-group.is-off .qc-share-value,
+.qc-share-group.is-off .qc-share-chip:not(:first-child) {
+  opacity: 0.4;
+}
 /* Dunkel: fest eingestellt oder automatisch, wenn Obsidian dunkel ist */
 body.qc-mode-dark .quote-card,
 body.qc-mode-auto.theme-dark .quote-card {

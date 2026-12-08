@@ -497,8 +497,8 @@ class ShareModal extends Modal {
     this.original = Object.assign({}, this.data);
     const s = plugin.settings;
     this.format = SHARE_FORMATS[s.shareFormat] ? s.shareFormat : "story";
-    // Körnung fürs Bild: Stufe aus den Einstellungen, im Dialog umschaltbar
-    this.grain = grainPresetOf(s);
+    // Körnung fürs Bild: Werte aus den Einstellungen, im Dialog je Bild änderbar
+    this.grain = grainValues(s);
     this.mode = s.mode === "light" || s.mode === "dark" ? s.mode : (activeDocument.body.hasClass("theme-dark") ? "dark" : "light");
   }
 
@@ -575,12 +575,21 @@ class ShareModal extends Modal {
       return [key, b];
     });
 
-    // Körnung: vier Stufen nach Filmformaten, eigene Werte nur, wenn sie in den Einstellungen gesetzt sind
+    // Körnung wie bei Kada Cam: an/aus, Stärke 0–10, Körnung
     const G = grainText();
-    const grains = group(G.label);
-    const grainKeys = Object.keys(GRAIN_PRESETS).concat(this.grain === "custom" ? ["custom"] : []);
-    this.grainButtons = grainKeys.map((key) => {
-      const b = chip(grains, G.presets[key], G.presets[key] + ", " + G.hints[key], () => { this.grain = key; this.render(); });
+    this.grainGroup = group(G.label);
+    this.grainToggle = chip(this.grainGroup, G.on, null, () => { this.grain.on = !this.grain.on; this.render(); });
+    this.grainRange = this.grainGroup.createEl("input", { cls: "qc-share-range", attr: { type: "range", min: "0", max: "10", step: "0.1", "aria-label": G.strength } });
+    this.grainRange.value = String(this.grain.amount);
+    this.grainValue = this.grainGroup.createSpan({ cls: "qc-share-value", text: this.grain.amount.toFixed(1) });
+    this.grainRange.addEventListener("input", () => {
+      this.grain.amount = Math.round(clampNum(this.grainRange.value, 0, 10, this.grain.amount) * 10) / 10;
+      this.grainValue.setText(this.grain.amount.toFixed(1));
+      window.clearTimeout(this.grainTimer);
+      this.grainTimer = window.setTimeout(() => this.render(), 120);
+    });
+    this.grainButtons = Object.keys(GRAIN_TYPES).map((key) => {
+      const b = chip(this.grainGroup, G.types[key], G.types[key] + ", " + G.hints[key], () => { this.grain.type = key; this.grain.on = true; this.render(); });
       b.setAttr("title", G.hints[key]);
       return [key, b];
     });
@@ -619,6 +628,7 @@ class ShareModal extends Modal {
 
   onClose() {
     window.clearTimeout(this.editTimer);
+    window.clearTimeout(this.grainTimer);
     this.revoke();
     this.contentEl.empty();
   }
@@ -664,7 +674,10 @@ class ShareModal extends Modal {
     const mark = (b, on) => { b.toggleClass("is-active", on); b.setAttr("aria-pressed", String(on)); };
     for (const [k, b] of this.formatButtons) mark(b, k === this.format);
     for (const [k, b] of this.modeButtons) mark(b, k === this.mode);
-    for (const [k, b] of this.grainButtons) mark(b, k === this.grain);
+    for (const [k, b] of this.grainButtons) mark(b, k === this.grain.type);
+    mark(this.grainToggle, this.grain.on);
+    this.grainGroup.toggleClass("is-off", !this.grain.on);
+    this.grainRange.disabled = !this.grain.on;
     mark(this.sourceButton, this.showSource);
     mark(this.guideButton, this.showGuides);
     mark(this.alignButton, this.align === "center");
@@ -684,7 +697,7 @@ class ShareModal extends Modal {
     const result = await drawShareImages(data, style, this.format, {
       signature: this.plugin.settings.shareSignature, guides: this.showGuides, offset: this.offset,
       scale: this.scale, align: this.align, frame: this.frame,
-      grain: this.grain === "custom" ? this.plugin.settings : GRAIN_PRESETS[this.grain],
+      grain: { grainOn: this.grain.on, grainAmount: this.grain.amount, grainType: this.grain.type },
     });
     if (token !== this.token || !result || !result.blobs.length || result.blobs.some((b) => !b)) return;
     this.revoke();

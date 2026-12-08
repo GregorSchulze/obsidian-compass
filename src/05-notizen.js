@@ -291,7 +291,7 @@ const HOWTO = {
       tips: [
         "Das Zitat kommt aus dem Notiznamen oder aus der Eigenschaft „quote“.",
         "Die Quellenzeile kommt aus „author“, „source“ und „stelle“, der Link aus „link“, die Übersetzung aus „übersetzung“.",
-        "Körnung (Grain): Einstellungen → Quotes → Grain. Stufen nach Filmformat: Digital (kein Grain), 70 mm (Hauch), 35 mm (Fein), 16 mm (Klassisch), dazu eigene Werte. Beim Teilen lässt sich die Stufe je Bild wählen.",
+        "Körnung (Grain): Einstellungen → Quotes → Grain. Grain an oder aus, Stärke von 0 bis 10 und eine von vier Körnungen: Fein (ISO 100), Klassisch (ISO 400), Grob (ISO 1600), Körnig (S/W 3200). Beim Teilen lässt sich das je Bild ändern.",
       ],
     },
     {
@@ -419,7 +419,7 @@ const HOWTO = {
       tips: [
         "The quote comes from the note name or from the property “quote”.",
         "The source line comes from “author”, “source” and “location”, the link from “link”, the translation from “translation”.",
-        "Grain: Settings → Quotes → Grain. Levels named after film formats: Digital (no grain), 70 mm (whisper), 35 mm (fine), 16 mm (classic), plus your own values. When sharing, pick the level per image.",
+        "Grain: Settings → Quotes → Grain. Turn it on or off, set the strength from 0 to 10 and pick one of four grain types: Fine (ISO 100), Classic (ISO 400), Coarse (ISO 1600), Grainy (B/W 3200). When sharing, you can change it per image.",
       ],
     },
     {

@@ -24,6 +24,11 @@ module.exports = class QuoteCardPlugin extends Plugin {
     if (data.color && !data.colorLight) data.colorLight = data.color;
     delete data.background;
     delete data.color;
+    // Frühere Grain-Regler (Stärke in %, Größe, Kontrast) gibt es nicht mehr; Stärke 0 hieß „aus“
+    if (data.grainStrength === 0 && data.grainOn === undefined) data.grainOn = false;
+    delete data.grainStrength;
+    delete data.grainSize;
+    delete data.grainContrast;
     const notes = Object.assign(JSON.parse(JSON.stringify(NOTE_DEFAULTS)), data.notes || {});
     this.settings = Object.assign({}, DEFAULTS, data, { notes });
     this.headers = new Set();

@@ -10,40 +10,78 @@ const src = readFileSync(join(root, "dist", "main.js"), "utf8");
 class Base { constructor() {} }
 const obsidian = { Plugin: Base, MarkdownRenderChild: Base, PluginSettingTab: Base, Setting: Base, Modal: Base,
   MarkdownView: Base, Notice: Base, Platform: { isMobile: false }, setIcon() {} };
-const lib = new Function("module", "require", src + "\nreturn { grainValues, grainVars, grainCanvas, grainPresetOf, GRAIN_PRESETS, GRAIN_TEXT, THEMES, themeKey, NOTE_DEFAULTS, DEFAULTS };")({ exports: {} }, () => obsidian);
+const lib = new Function("module", "require", src + "\nreturn { grainValues, grainOn, grainOpacity, grainVars, grainTile, grainField, GRAIN_TYPES, GRAIN_TEXT, GRAIN_LUM, THEMES, themeKey, NOTE_DEFAULTS, DEFAULTS };")({ exports: {} }, () => obsidian);
 
-test("Grain: Standard ist eine deutliche, aber nicht volle Körnung", () => {
+test("Grain: Standard ist an, Stärke 7, Körnung Klassisch", () => {
   const g = lib.grainValues(lib.DEFAULTS);
-  assert.ok(g.strength > 0 && g.strength <= 0.3, "Standard: " + g.strength);
-  assert.ok(g.contrast > 0);
+  assert.deepEqual(g, { on: true, amount: 7, type: "classic" });
+  assert.ok(lib.grainOpacity(g, lib.GRAIN_LUM.light) > 0 && lib.grainOpacity(g, lib.GRAIN_LUM.light) < 1);
 });
 
-test("Grain: Werte werden begrenzt, Unsinn fällt auf den Standard zurück", () => {
-  assert.deepEqual(lib.grainValues({ grainStrength: 500, grainSize: 99, grainContrast: -3 }), { strength: 0.4, size: 4, contrast: 0 });
-  assert.deepEqual(lib.grainValues({ grainStrength: "abc", grainSize: null, grainContrast: undefined }), lib.grainValues(lib.DEFAULTS));
+test("Grain: Stärke wird auf 0–10 begrenzt, Unsinn fällt auf den Standard zurück", () => {
+  assert.equal(lib.grainValues({ grainAmount: 500 }).amount, 10);
+  assert.equal(lib.grainValues({ grainAmount: -3 }).amount, 0);
+  assert.equal(lib.grainValues({ grainAmount: 4.26 }).amount, 4.3, "eine Nachkommastelle");
+  assert.equal(lib.grainValues({ grainAmount: "abc", grainType: "<img>" }).amount, 7);
+  assert.equal(lib.grainValues({ grainType: "<img>" }).type, "classic");
+  assert.equal(lib.grainValues({ grainType: "__proto__" }).type, "classic");
+  assert.ok(lib.grainOpacity(lib.grainValues({ grainAmount: 10 }), lib.GRAIN_LUM.dark) <= 1);
 });
 
-test("Grain: Stärke 0 schaltet ab, ohne Canvas kein Fehler", () => {
-  const off = lib.grainVars({ grainStrength: 0, grainSize: 2, grainContrast: 50 }, null);
-  assert.equal(off["--qc-grain-opacity"], "0");
-  assert.equal(off["--qc-grain-image"], "none");
+test("Grain: ausgeschaltet oder Stärke 0 heißt kein Grain, ohne Canvas kein Fehler", () => {
+  for (const s of [{ grainOn: false, grainAmount: 7 }, { grainOn: true, grainAmount: 0 }]) {
+    const v = lib.grainVars(s, null);
+    assert.equal(v["--qc-grain-opacity"], "0");
+    assert.equal(v["--qc-grain-opacity-dark"], "0");
+    assert.equal(v["--qc-grain-image"], "none");
+  }
   const noCanvas = lib.grainVars(lib.DEFAULTS, { createElement: () => ({ getContext: () => null }) });
   assert.equal(noCanvas["--qc-grain-image"], "none");
-  assert.equal(noCanvas["--qc-grain-size"], "200px", "feste Kachel, die Korngröße steckt im Bild");
-  assert.equal(lib.grainCanvas(null, 0.5), null);
+  assert.equal(noCanvas["--qc-grain-size"], "256px", "feste Kachel, die Korngröße steckt im Bild");
+  assert.equal(lib.grainTile(null, "classic", 64, 1, 0.8), null);
 });
 
-test("Grain-Stufen: Filmnamen, Standard ist 16 mm, eigene Werte werden erkannt", () => {
-  assert.deepEqual(Object.keys(lib.GRAIN_PRESETS), ["digital", "70mm", "35mm", "16mm"]);
-  assert.equal(lib.grainPresetOf(lib.DEFAULTS), "16mm", "Standardwerte entsprechen 16 mm");
-  for (const [k, p] of Object.entries(lib.GRAIN_PRESETS)) assert.equal(lib.grainPresetOf(p), k);
-  assert.equal(lib.grainPresetOf({ grainStrength: 0, grainSize: 3, grainContrast: 80 }), "digital", "Stärke 0 ist kein Grain");
-  assert.equal(lib.grainPresetOf({ grainStrength: 21, grainSize: 1.3, grainContrast: 100 }), "custom");
-  for (const lang of ["de", "en"]) for (const k of [...Object.keys(lib.GRAIN_PRESETS), "custom"]) {
-    assert.ok(lib.GRAIN_TEXT[lang].presets[k] && lib.GRAIN_TEXT[lang].hints[k], lang + " " + k);
+test("Grain: vier Körnungen, Texte auf Deutsch und Englisch", () => {
+  assert.deepEqual(Object.keys(lib.GRAIN_TYPES), ["fine", "classic", "coarse", "bw"]);
+  for (const lang of ["de", "en"]) for (const k of Object.keys(lib.GRAIN_TYPES)) {
+    assert.ok(lib.GRAIN_TEXT[lang].types[k] && lib.GRAIN_TEXT[lang].hints[k], lang + " " + k);
   }
-  assert.equal(lib.GRAIN_TEXT.de.hints["70mm"], "Hauch");
-  assert.equal(lib.GRAIN_TEXT.de.hints.digital, "Kein Grain");
+  assert.equal(lib.GRAIN_TEXT.de.types.classic, "Klassisch");
+  assert.equal(lib.GRAIN_TEXT.de.hints.fine, "ISO 100");
+});
+
+test("Grain: Kornfeld ist gleich bei gleichem Aufruf, normiert und nahtlos", () => {
+  for (const type of Object.keys(lib.GRAIN_TYPES)) {
+    const size = 96, f = lib.grainField(type, size, 2);
+    assert.equal(f.length, size * size);
+    assert.equal(lib.grainField(type, size, 2), f, "aus dem Zwischenspeicher");
+    let sum = 0, sq = 0;
+    for (const v of f) { sum += v; sq += v * v; }
+    assert.ok(Math.abs(sum / f.length) < 1e-3 && Math.abs(sq / f.length - 1) < 1e-2, type + ": Mittel 0, Streuung 1");
+    // Sprung über den Rand (letzte Spalte → erste, letzte Zeile → erste) wie zwischen Nachbarn innen:
+    // eine Naht wäre ein deutlich größerer Sprung als alle inneren
+    const jump = (dx, dy, i) => {
+      let sum = 0;
+      for (let j = 0; j < size; j++) {
+        const x = dx ? i : j, y = dy ? i : j;
+        sum += Math.abs(f[y * size + x] - f[((y + dy) % size) * size + ((x + dx) % size)]);
+      }
+      return sum;
+    };
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const inner = Array.from({ length: size - 1 }, (_, i) => jump(dx, dy, i));
+      const mean = inner.reduce((a, b) => a + b, 0) / inner.length;
+      const sd = Math.sqrt(inner.reduce((a, b) => a + (b - mean) ** 2, 0) / inner.length);
+      const edge = jump(dx, dy, size - 1);
+      assert.ok(edge < mean + 4 * sd, type + (dx ? " Spalten" : " Zeilen") + ": Rand " + edge.toFixed(1) + ", innen " + mean.toFixed(1) + " ± " + sd.toFixed(1));
+    }
+  }
+});
+
+test("Grain: frühere Regler werden beim Laden entfernt, Stärke 0 bleibt aus", () => {
+  const plugin = readFileSync(join(root, "src", "07-plugin.js"), "utf8");
+  assert.match(plugin, /delete data\.grainStrength/);
+  assert.match(plugin, /data\.grainStrength === 0 && data\.grainOn === undefined\) data\.grainOn = false/);
 });
 
 test("Farbe Schwarz: als Thema vorhanden, mit Farben, „black“ meint Schwarz", () => {
