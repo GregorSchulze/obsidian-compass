@@ -258,7 +258,7 @@ module.exports = class QuoteCardPlugin extends Plugin {
       "--nh-label-size": Number(n.labelSize) + "em",
       "--nh-label-transform": n.labelUppercase ? "uppercase" : "none",
       "--qc-media-max": Math.max(200, Math.min(1200, Number(n.mediaMax) || 560)) + "px",
-    }, grainVars(s, activeDocument));
+    }, grainVars(s, activeDocument, () => { if (typeof this.applyStyles === "function") this.applyStyles(); }));
   }
 
   applyStyles() {

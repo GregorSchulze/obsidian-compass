@@ -77,9 +77,11 @@ const safeFont = (s) => String(s || "").replace(/[;{}<>\\]/g, "").trim();
 const safeColor = (s, fallback) => (/^#[0-9a-f]{6}$/i.test(s) ? s : fallback);
 
 // ---------- Körnung (Grain) ----------
-// Ein kleines Rauschbild, mit festem Startwert, damit es überall gleich aussieht. Es besteht aus hellen und dunklen
-// Körnern mit Deckkraft, nicht aus Grau zum Verrechnen: so bleibt es auf jeder Farbe sichtbar, auch auf Weiß und Schwarz.
-const GRAIN_TILE = 128;
+// Ein Rauschbild mit festem Startwert, damit es überall gleich aussieht. Es besteht aus hellen und dunklen Körnern
+// mit Deckkraft, nicht aus Grau zum Verrechnen: so bleibt es auf jeder Farbe sichtbar, auch auf Weiß und Schwarz.
+// Gerechnet wird in Gerätepixeln und 1:1 angezeigt: kein Hochskalieren, also keine Blöcke und keine Nahtlinien.
+const GRAIN_TILE = 200; // Kachel in CSS-Pixeln
+const GRAIN_SPREAD = 0.3; // Streuung des Korns vor der Deckkraft
 const GRAIN_ALPHA = 300; // Deckkraft je Einheit Abweichung, bei Kontrast 100 %
 const clampNum = (v, min, max, fallback) => {
   if (v === null || v === undefined || v === "") return fallback;
@@ -93,13 +95,50 @@ const grainValues = (s) => ({
 });
 const grainOn = (g) => g.strength > 0 && g.contrast > 0;
 
-// Rauschkachel als Canvas; null, wenn kein Canvas zur Verfügung steht
-function grainCanvas(doc, contrast) {
+// Box-Weichzeichner mit Umlauf an den Rändern: die Kachel bleibt nahtlos. Zwei Durchgänge ähneln einem Gauß.
+function blurWrap(a, size, r) {
+  if (!(r >= 1) || r * 2 >= size) return;
+  const tmp = new Float32Array(a.length), w = 2 * r + 1;
+  const wrap = (i) => ((i % size) + size) % size;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < size; y++) {
+      const row = y * size;
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += a[row + wrap(k)];
+      for (let x = 0; x < size; x++) {
+        tmp[row + x] = sum / w;
+        sum += a[row + wrap(x + r + 1)] - a[row + wrap(x - r)];
+      }
+    }
+    for (let x = 0; x < size; x++) {
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += tmp[wrap(k) * size + x];
+      for (let y = 0; y < size; y++) {
+        a[y * size + x] = sum / w;
+        sum += tmp[wrap(y + r + 1) * size + x] - tmp[wrap(y - r) * size + x];
+      }
+    }
+  }
+}
+// Auf Mittelwert 0 und Streuung 1 bringen, damit Kontrast und Stärke bei jeder Korngröße gleich wirken
+function unitNoise(a) {
+  let sum = 0, sq = 0;
+  for (let i = 0; i < a.length; i++) { sum += a[i]; sq += a[i] * a[i]; }
+  const mean = sum / a.length, sd = Math.sqrt(Math.max(1e-9, sq / a.length - mean * mean));
+  for (let i = 0; i < a.length; i++) a[i] = (a[i] - mean) / sd;
+}
+
+// Weiches, nahtloses Filmkorn als Canvas; null, wenn kein Canvas zur Verfügung steht.
+// feature: Korngröße in Pixeln der Kachel, tile: Kantenlänge in Pixeln.
+// Feines Korn plus eine weichere, gröbere Lage, damit die Körner leicht klumpen wie bei Film.
+function grainCanvas(doc, contrast, feature, tile) {
+  feature = Math.max(0.5, Number(feature) || 1);
+  tile = Math.max(16, Math.round(Number(tile) || GRAIN_TILE));
   const cv = doc && typeof doc.createElement === "function" ? doc.createElement("canvas") : null;
   const c = cv && cv.getContext && cv.getContext("2d");
   if (!c) return null;
-  cv.width = cv.height = GRAIN_TILE;
-  const img = c.createImageData(GRAIN_TILE, GRAIN_TILE);
+  cv.width = cv.height = tile;
+  const n = tile * tile;
   let seed = 0x2f6b3a91;
   const rnd = () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -107,18 +146,19 @@ function grainCanvas(doc, contrast) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  // Wie Filmkorn: glockenförmig verteilt (viele leise, wenige kräftige Körner) statt gleichmäßigem Digitalrauschen,
-  // dazu eine gröbere Lage, damit die Körner leicht klumpen
-  const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
-  const half = GRAIN_TILE / 2;
-  const clump = new Float32Array(half * half).map(() => gauss());
-  for (let y = 0; y < GRAIN_TILE; y++) {
-    for (let x = 0; x < GRAIN_TILE; x++) {
-      const n = 0.8 * gauss() + 0.35 * clump[(y >> 1) * half + (x >> 1)];
-      const i = (y * GRAIN_TILE + x) * 4;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = n > 0 ? 255 : 0;
-      img.data[i + 3] = Math.min(255, Math.round(Math.abs(n) * GRAIN_ALPHA * contrast));
-    }
+  const gauss = () => rnd() + rnd() + rnd() - 1.5;
+  const fine = new Float32Array(n), clump = new Float32Array(n);
+  for (let i = 0; i < n; i++) { fine[i] = gauss(); clump[i] = gauss(); }
+  blurWrap(fine, tile, Math.round((feature - 1) / 2));
+  blurWrap(clump, tile, Math.max(1, Math.round(feature * 1.25)));
+  unitNoise(fine);
+  unitNoise(clump);
+  const img = c.createImageData(tile, tile);
+  for (let i = 0; i < n; i++) {
+    const v = (0.85 * fine[i] + 0.45 * clump[i]) * GRAIN_SPREAD;
+    const o = i * 4;
+    img.data[o] = img.data[o + 1] = img.data[o + 2] = v > 0 ? 255 : 0;
+    img.data[o + 3] = Math.min(255, Math.round(Math.abs(v) * GRAIN_ALPHA * contrast));
   }
   c.putImageData(img, 0, 0);
   return cv;
@@ -148,38 +188,60 @@ const GRAIN_TEXT = {
 };
 const grainText = () => GRAIN_TEXT[uiLang()];
 
-// CSS-Variablen für die Körnung der Zitatkarten. Die Kachel wird nur neu gerechnet, wenn sich der Kontrast ändert.
-let grainCache = { key: "", url: "none" };
-function grainVars(s, doc) {
+// CSS-Variablen für die Körnung der Zitatkarten. Die Kachel entsteht in Gerätepixeln (Retina 2×, iPhone 3×)
+// und wird als kleine Bild-Adresse (blob:) gesetzt. Neu gerechnet wird nur, wenn sich Kontrast, Größe oder Auflösung ändern;
+// bis die neue Kachel fertig ist, bleibt die alte stehen. onReady zeichnet danach neu.
+let grainCache = { key: "", url: "none", pending: "", blob: "" };
+function grainVars(s, doc, onReady) {
   const g = grainValues(s);
-  let url = "none";
   if (grainOn(g)) {
-    const key = String(g.contrast);
-    if (grainCache.key !== key) {
-      let next = "none";
-      try { const cv = grainCanvas(doc, g.contrast); if (cv) next = 'url("' + cv.toDataURL("image/png") + '")'; } catch (e) { next = "none"; }
-      grainCache = { key, url: next };
-    }
-    url = grainCache.url;
+    const win = doc && doc.defaultView;
+    const dpr = Math.min(3, Math.max(1, Number(win && win.devicePixelRatio) || 1));
+    const tilePx = Math.round(GRAIN_TILE * dpr);
+    const key = [g.contrast, g.size, tilePx].join("|");
+    if (grainCache.key !== key && grainCache.pending !== key) makeGrainImage(doc, g.contrast, g.size * dpr, tilePx, key, onReady);
   }
   return {
-    "--qc-grain-image": url,
-    "--qc-grain-size": Math.round(GRAIN_TILE * g.size) + "px",
+    "--qc-grain-image": grainOn(g) ? grainCache.url : "none",
+    "--qc-grain-size": GRAIN_TILE + "px",
     "--qc-grain-opacity": String(grainOn(g) ? g.strength : 0),
   };
 }
+function makeGrainImage(doc, contrast, feature, tilePx, key, onReady) {
+  let cv = null;
+  try { cv = grainCanvas(doc, contrast, feature, tilePx); } catch (e) { cv = null; }
+  if (!cv) return;
+  const done = (url, blobUrl) => {
+    if (grainCache.blob) { try { URL.revokeObjectURL(grainCache.blob); } catch (e) { /* schon frei */ } }
+    grainCache = { key, url, pending: "", blob: blobUrl || "" };
+    if (typeof onReady === "function") onReady();
+  };
+  if (typeof cv.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+    grainCache.pending = key;
+    cv.toBlob((blob) => {
+      if (grainCache.pending !== key) return; // inzwischen neuere Werte
+      if (!blob) { grainCache.pending = ""; return; }
+      const u = URL.createObjectURL(blob);
+      done('url("' + u + '")', u);
+    }, "image/png");
+  } else {
+    done('url("' + cv.toDataURL("image/png") + '")', "");
+  }
+}
 
 // Körnung in ein Bild zeichnen (Teilen-Bild). „scale“ gleicht die Bildbreite an die Karte am Bildschirm an.
+// Die Kachel entsteht passend zur Bildgröße und wird 1:1 gekachelt, ohne Skalieren.
+let shareGrain = { key: "", tile: null };
 function paintGrain(c, w, h, s, scale) {
   const g = grainValues(s);
   if (!grainOn(g)) return;
-  const tile = grainCanvas(c.canvas.ownerDocument || activeDocument, g.contrast);
-  if (!tile) return;
-  const pattern = c.createPattern(tile, "repeat");
+  const feature = g.size * (scale || 1);
+  const key = g.contrast + "|" + feature.toFixed(3);
+  if (shareGrain.key !== key) shareGrain = { key, tile: grainCanvas(c.canvas.ownerDocument || activeDocument, g.contrast, feature, 512) };
+  if (!shareGrain.tile) return;
+  const pattern = c.createPattern(shareGrain.tile, "repeat");
   if (!pattern) return;
-  if (typeof pattern.setTransform === "function" && typeof DOMMatrix === "function") pattern.setTransform(new DOMMatrix().scale(g.size * (scale || 1)));
   c.save();
-  c.imageSmoothingEnabled = true;
   c.globalAlpha = g.strength;
   c.fillStyle = pattern;
   c.fillRect(0, 0, w, h);
