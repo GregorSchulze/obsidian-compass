@@ -77,9 +77,10 @@ const safeFont = (s) => String(s || "").replace(/[;{}<>\\]/g, "").trim();
 const safeColor = (s, fallback) => (/^#[0-9a-f]{6}$/i.test(s) ? s : fallback);
 
 // ---------- Körnung (Grain) ----------
-// Ein kleines Rauschbild, mit festem Startwert, damit es überall gleich aussieht. Mittelgrau verändert nichts,
-// hellere und dunklere Punkte hellen auf oder dunkeln ab (Mischmodus „Overlay“).
+// Ein kleines Rauschbild, mit festem Startwert, damit es überall gleich aussieht. Es besteht aus hellen und dunklen
+// Körnern mit Deckkraft, nicht aus Grau zum Verrechnen: so bleibt es auf jeder Farbe sichtbar, auch auf Weiß und Schwarz.
 const GRAIN_TILE = 128;
+const GRAIN_ALPHA = 300; // Deckkraft je Einheit Abweichung, bei Kontrast 100 %
 const clampNum = (v, min, max, fallback) => {
   if (v === null || v === undefined || v === "") return fallback;
   const n = Number(v);
@@ -114,15 +115,38 @@ function grainCanvas(doc, contrast) {
   for (let y = 0; y < GRAIN_TILE; y++) {
     for (let x = 0; x < GRAIN_TILE; x++) {
       const n = 0.8 * gauss() + 0.35 * clump[(y >> 1) * half + (x >> 1)];
-      const v = Math.max(0, Math.min(255, Math.round(128 + n * 190 * contrast)));
       const i = (y * GRAIN_TILE + x) * 4;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-      img.data[i + 3] = 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = n > 0 ? 255 : 0;
+      img.data[i + 3] = Math.min(255, Math.round(Math.abs(n) * GRAIN_ALPHA * contrast));
     }
   }
   c.putImageData(img, 0, 0);
   return cv;
 }
+
+// Körnungsstufen, benannt nach Filmformaten: je größer das Format, desto feiner wirkt das Korn im Bild.
+// Die Standardwerte in DEFAULTS entsprechen „16mm“.
+const GRAIN_PRESETS = {
+  digital: { grainStrength: 0, grainSize: 1, grainContrast: 0 },
+  "70mm": { grainStrength: 10, grainSize: 1, grainContrast: 70 },
+  "35mm": { grainStrength: 14, grainSize: 0.9, grainContrast: 90 },
+  "16mm": { grainStrength: 18, grainSize: 1.3, grainContrast: 100 },
+};
+// Welche Stufe passt zu diesen Einstellungen? „custom“, wenn eigene Werte eingestellt sind
+function grainPresetOf(s) {
+  if (!grainOn(grainValues(s))) return "digital";
+  for (const [k, p] of Object.entries(GRAIN_PRESETS)) {
+    if (k !== "digital" && Object.keys(p).every((key) => Number(s[key]) === p[key])) return k;
+  }
+  return "custom";
+}
+const GRAIN_TEXT = {
+  de: { label: "Körnung", presets: { digital: "Digital", "70mm": "70 mm", "35mm": "35 mm", "16mm": "16 mm", custom: "Eigene" },
+    hints: { digital: "Kein Grain", "70mm": "Hauch", "35mm": "Fein", "16mm": "Klassisch", custom: "Eigene Werte aus den Einstellungen" } },
+  en: { label: "Grain", presets: { digital: "Digital", "70mm": "70 mm", "35mm": "35 mm", "16mm": "16 mm", custom: "Custom" },
+    hints: { digital: "No grain", "70mm": "Whisper", "35mm": "Fine", "16mm": "Classic", custom: "Your own values from the settings" } },
+};
+const grainText = () => GRAIN_TEXT[uiLang()];
 
 // CSS-Variablen für die Körnung der Zitatkarten. Die Kachel wird nur neu gerechnet, wenn sich der Kontrast ändert.
 let grainCache = { key: "", url: "none" };
@@ -157,7 +181,6 @@ function paintGrain(c, w, h, s, scale) {
   c.save();
   c.imageSmoothingEnabled = true;
   c.globalAlpha = g.strength;
-  c.globalCompositeOperation = "overlay";
   c.fillStyle = pattern;
   c.fillRect(0, 0, w, h);
   c.restore();

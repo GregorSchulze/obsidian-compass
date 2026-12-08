@@ -23,6 +23,7 @@ const SETTINGS_TEXT = {
     customDesc: "Gelten für Zitatkarten mit dem Thema „Eigene Farben“.",
     bgLight: "Hintergrund hell", textLight: "Text hell", bgDark: "Hintergrund dunkel", textDark: "Text dunkel",
     grain: "Körnung (Grain)", grainDesc: "Feine Körnung auf Zitatkarten und geteilten Bildern, wie bei Papier oder Film. Stärke 0 schaltet sie aus.",
+    grainPreset: "Stufe", grainPresetDesc: "Benannt nach Filmformaten: je größer der Film, desto feiner das Korn. Mit den Reglern darunter stellst du eigene Werte ein.",
     grainStrength: "Stärke", grainStrengthDesc: "In Prozent. 0 = aus.", grainSize: "Größe", grainSizeDesc: "Größe der Körner in Pixeln.",
     grainContrast: "Kontrast", grainContrastDesc: "Wie deutlich sich helle und dunkle Körner abheben, in Prozent.",
     card: "Karte", corners: "Ecken", cornersDesc: "Rundung der Ecken in Pixeln.", quote: "Zitat", font: "Schriftart", size: "Schriftgröße",
@@ -82,6 +83,7 @@ const SETTINGS_TEXT = {
     customDesc: "Apply to quote cards with the theme “Custom colours”.",
     bgLight: "Background light", textLight: "Text light", bgDark: "Background dark", textDark: "Text dark",
     grain: "Grain", grainDesc: "Fine grain on quote cards and shared images, like paper or film. Strength 0 turns it off.",
+    grainPreset: "Level", grainPresetDesc: "Named after film formats: the larger the film, the finer the grain. Use the sliders below for your own values.",
     grainStrength: "Strength", grainStrengthDesc: "In percent. 0 = off.", grainSize: "Size", grainSizeDesc: "Grain size in pixels.",
     grainContrast: "Contrast", grainContrastDesc: "How clearly light and dark grains stand out, in percent.",
     card: "Card", corners: "Corners", cornersDesc: "Corner radius in pixels.", quote: "Quote", font: "Font", size: "Font size",
@@ -297,9 +299,31 @@ class QuoteCardSettings extends PluginSettingTab {
     // Körnung: wirkt auf die Karten (live in der Vorschau oben) und auf geteilte Bilder
     new Setting(containerEl).setName(T.grain).setHeading();
     containerEl.createEl("p", { cls: "setting-item-description", text: T.grainDesc });
-    slider(T.grainStrength, T.grainStrengthDesc, "grainStrength", 0, 40, 1);
-    slider(T.grainSize, T.grainSizeDesc, "grainSize", 0.5, 4, 0.1);
-    slider(T.grainContrast, T.grainContrastDesc, "grainContrast", 0, 100, 5);
+    // Stufe wählen setzt die drei Regler; eigene Werte an den Reglern zeigen „Eigene“ an
+    const G = grainText();
+    let presetDrop = null;
+    const grainSliders = {};
+    new Setting(containerEl).setName(T.grainPreset).setDesc(T.grainPresetDesc)
+      .addDropdown((d) => {
+        presetDrop = d;
+        for (const k of Object.keys(GRAIN_PRESETS)) d.addOption(k, G.presets[k] + " · " + G.hints[k]);
+        d.addOption("custom", G.presets.custom);
+        d.setValue(grainPresetOf(s)).onChange(async (v) => {
+          if (!GRAIN_PRESETS[v]) return;
+          Object.assign(s, GRAIN_PRESETS[v]);
+          for (const [key, sl] of Object.entries(grainSliders)) sl.setValue(s[key]);
+          await save();
+        });
+      });
+    const grainSlider = (name, desc, key, min, max, step) => new Setting(containerEl).setName(name).setDesc(desc)
+      .addSlider((sl) => {
+        grainSliders[key] = sl;
+        sl.setLimits(min, max, step).setValue(s[key]).setDynamicTooltip()
+          .onChange(async (v) => { s[key] = v; await save(); if (presetDrop) presetDrop.setValue(grainPresetOf(s)); });
+      });
+    grainSlider(T.grainStrength, T.grainStrengthDesc, "grainStrength", 0, 40, 1);
+    grainSlider(T.grainSize, T.grainSizeDesc, "grainSize", 0.5, 4, 0.1);
+    grainSlider(T.grainContrast, T.grainContrastDesc, "grainContrast", 0, 100, 5);
 
     new Setting(containerEl).setName(T.quote).setHeading();
     font(T.font, "quoteFont");

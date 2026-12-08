@@ -199,9 +199,9 @@ NoteHeader.prototype.makeEditable = function (el, file, fm) {
 };
 
 // Englische Farbnamen für „color:“ im Block; die Schlüssel der Themen selbst bleiben (sand, blau …)
-const THEME_EN = { blue: "blau", sage: "salbei", lavender: "lavendel", ochre: "ocker", mocha: "mokka", black: "mono", "black/white": "mono" };
+const THEME_EN = { blue: "blau", sage: "salbei", lavender: "lavendel", ochre: "ocker", mocha: "mokka", black: "schwarz", "black/white": "mono" };
 const themeKey = (v) => { const l = String(v || "").trim().split(/\s+/)[0].toLowerCase(); return THEME_EN[l] || l; };
-const THEMES = { sand: "Sand", blau: "Blau", salbei: "Salbei", rose: "Rosé", lavendel: "Lavendel", mint: "Mint", ocker: "Ocker", mokka: "Mokka", mono: "Schwarz/Weiß" };
+const THEMES = { sand: "Sand", blau: "Blau", salbei: "Salbei", rose: "Rosé", lavendel: "Lavendel", mint: "Mint", ocker: "Ocker", mokka: "Mokka", schwarz: "Schwarz", mono: "Schwarz/Weiß" };
 
 // Texte für Kopf und Footer der Notizen; die Schlüssel der Farbthemen (sand, blau …) bleiben in beiden Sprachen gleich
 const NOTE_TEXT = {
@@ -215,7 +215,7 @@ const NOTE_TEXT = {
     backlinks: "Verweist hierher", related: "Verwandt", tags: "Schlagworte", modified: "Zuletzt geändert", created: "erstellt ",
   },
   en: {
-    themes: { sand: "Sand", blau: "Blue", salbei: "Sage", rose: "Rosé", lavendel: "Lavender", mint: "Mint", ocker: "Ochre", mokka: "Mocha", mono: "Black/White" },
+    themes: { sand: "Sand", blau: "Blue", salbei: "Sage", rose: "Rosé", lavendel: "Lavender", mint: "Mint", ocker: "Ochre", mokka: "Mocha", schwarz: "Black", mono: "Black/White" },
     by: "By ", to: "To ", servings: " servings", about: "About: ", sources: "Sources: ", sourceAria: "Source: ", share: "Share ✓",
     readTime: (min, words) => min + " min read · " + words + " words", tasks: "Tasks", tasksDone: "Tasks done", toc: "Contents",
     titleTitle: "Click to change the title", titleAria: "Title, click to change",
@@ -240,6 +240,7 @@ const NOTE_DEFAULTS = {
   mintLight: "#c3ddd3", mintDark: "#25423b",
   ockerLight: "#e8d7a6", ockerDark: "#4a3f22",
   mokkaLight: "#d9c3b0", mokkaDark: "#4b3529",
+  schwarzLight: "#141414", schwarzDark: "#0b0b0b",
   monoLight: "#ffffff", monoDark: "#111111",
   textLight: "#222222", textDark: "#eceae3",
   radius: 12,
@@ -290,7 +291,7 @@ const HOWTO = {
       tips: [
         "Das Zitat kommt aus dem Notiznamen oder aus der Eigenschaft „quote“.",
         "Die Quellenzeile kommt aus „author“, „source“ und „stelle“, der Link aus „link“, die Übersetzung aus „übersetzung“.",
-        "Körnung (Grain): Einstellungen → Quotes → Grain mit Stärke, Größe und Kontrast. Sie wirkt auch auf geteilte Bilder, Stärke 0 schaltet sie aus.",
+        "Körnung (Grain): Einstellungen → Quotes → Grain. Stufen nach Filmformat: Digital (kein Grain), 70 mm (Hauch), 35 mm (Fein), 16 mm (Klassisch), dazu eigene Werte. Beim Teilen lässt sich die Stufe je Bild wählen.",
       ],
     },
     {
@@ -418,7 +419,7 @@ const HOWTO = {
       tips: [
         "The quote comes from the note name or from the property “quote”.",
         "The source line comes from “author”, “source” and “location”, the link from “link”, the translation from “translation”.",
-        "Grain: Settings → Quotes → Grain with strength, size and contrast. It also applies to shared images; strength 0 turns it off.",
+        "Grain: Settings → Quotes → Grain. Levels named after film formats: Digital (no grain), 70 mm (whisper), 35 mm (fine), 16 mm (classic), plus your own values. When sharing, pick the level per image.",
       ],
     },
     {

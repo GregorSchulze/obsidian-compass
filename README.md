@@ -4,7 +4,7 @@ Quote cards, a quote of the day, coloured note headers, a home dashboard, image 
 
 ## Features
 
-- **Quote cards.** A `quote-card` block shows a note's quote as a card. `quote-rotator` cycles through a folder of quotes. A quote of the day changes daily and is the same everywhere on that day. Cards can carry a fine grain, like paper or film, with sliders for strength, size and contrast.
+- **Quote cards.** A `quote-card` block shows a note's quote as a card. `quote-rotator` cycles through a folder of quotes. A quote of the day changes daily and is the same everywhere on that day. Cards can carry film grain in four levels named after film formats (Digital, 70 mm, 35 mm, 16 mm) or your own values; when sharing, you pick the level per image.
 - **Share as image.** Turn any quote or passage into an image for stories (9:16), posts (4:5) or squares (1:1). Images come in light or dark and keep text out of the areas Instagram covers. Long texts become a carousel.
 - **Note header and footer.** A coloured header shows area, status, title, summary, date and sources. You can edit the title and summary right in the header. Each template can have its own colour.
 - **Home dashboard.** The `home-dashboard` block shows a greeting, rotating quotes, tiles for your folders, reading progress and recently edited notes.

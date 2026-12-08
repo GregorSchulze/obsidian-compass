@@ -309,7 +309,7 @@ async function drawShareImages(data, style, format, opts) {
     c.fillStyle = style.bg;
     c.fillRect(0, 0, w, h);
     // Körnung wie auf der Karte; das Bild ist breiter als eine Karte am Bildschirm, darum größer skaliert
-    paintGrain(c, w, h, PLUGIN ? PLUGIN.settings : DEFAULTS, w / 600);
+    paintGrain(c, w, h, opts.grain || (PLUGIN ? PLUGIN.settings : DEFAULTS), w / 600);
     // Feiner Rahmen, außerhalb der Safezone und innerhalb dessen, was das Profilraster zeigt
     if (opts.frame) {
       const fx = fmt.crop ? fmt.crop.side + 4 : 48;
@@ -497,6 +497,8 @@ class ShareModal extends Modal {
     this.original = Object.assign({}, this.data);
     const s = plugin.settings;
     this.format = SHARE_FORMATS[s.shareFormat] ? s.shareFormat : "story";
+    // Körnung fürs Bild: Stufe aus den Einstellungen, im Dialog umschaltbar
+    this.grain = grainPresetOf(s);
     this.mode = s.mode === "light" || s.mode === "dark" ? s.mode : (activeDocument.body.hasClass("theme-dark") ? "dark" : "light");
   }
 
@@ -570,6 +572,16 @@ class ShareModal extends Modal {
       const name = key === "custom" ? T.custom : themeLabel(key);
       const b = themes.createEl("button", { cls: "qc-share-swatch", attr: { "aria-label": name, title: name } });
       b.addEventListener("click", () => { this.theme = key; this.render(); });
+      return [key, b];
+    });
+
+    // Körnung: vier Stufen nach Filmformaten, eigene Werte nur, wenn sie in den Einstellungen gesetzt sind
+    const G = grainText();
+    const grains = group(G.label);
+    const grainKeys = Object.keys(GRAIN_PRESETS).concat(this.grain === "custom" ? ["custom"] : []);
+    this.grainButtons = grainKeys.map((key) => {
+      const b = chip(grains, G.presets[key], G.presets[key] + ", " + G.hints[key], () => { this.grain = key; this.render(); });
+      b.setAttr("title", G.hints[key]);
       return [key, b];
     });
 
@@ -652,6 +664,7 @@ class ShareModal extends Modal {
     const mark = (b, on) => { b.toggleClass("is-active", on); b.setAttr("aria-pressed", String(on)); };
     for (const [k, b] of this.formatButtons) mark(b, k === this.format);
     for (const [k, b] of this.modeButtons) mark(b, k === this.mode);
+    for (const [k, b] of this.grainButtons) mark(b, k === this.grain);
     mark(this.sourceButton, this.showSource);
     mark(this.guideButton, this.showGuides);
     mark(this.alignButton, this.align === "center");
@@ -671,6 +684,7 @@ class ShareModal extends Modal {
     const result = await drawShareImages(data, style, this.format, {
       signature: this.plugin.settings.shareSignature, guides: this.showGuides, offset: this.offset,
       scale: this.scale, align: this.align, frame: this.frame,
+      grain: this.grain === "custom" ? this.plugin.settings : GRAIN_PRESETS[this.grain],
     });
     if (token !== this.token || !result || !result.blobs.length || result.blobs.some((b) => !b)) return;
     this.revoke();

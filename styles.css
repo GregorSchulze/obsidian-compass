@@ -6,7 +6,8 @@
   border-radius: var(--qc-radius, 12px);
   margin: 0 0 1.5em;
 }
-/* Körnung (Grain): eigene Ebene über der Kartenfarbe und unter dem Text. Werte aus Einstellungen → Quotes → Grain. */
+/* Körnung (Grain): eigene Ebene über der Kartenfarbe und unter dem Text, aus hellen und dunklen Körnern,
+   damit sie auf jeder Farbe sichtbar bleibt, auch auf Weiß und Schwarz. Werte aus Einstellungen → Quotes → Grain. */
 .quote-card {
   position: relative;
   isolation: isolate;
@@ -21,7 +22,6 @@
   background-image: var(--qc-grain-image, none);
   background-size: var(--qc-grain-size, 192px);
   opacity: var(--qc-grain-opacity, 0);
-  mix-blend-mode: overlay;
 }
 /* Dunkel: fest eingestellt oder automatisch, wenn Obsidian dunkel ist */
 body.qc-mode-dark .quote-card,
@@ -667,6 +667,17 @@ body.qc-mode-dark .quote-card.is-mokka,
 body.qc-mode-auto.theme-dark .quote-card.is-mokka { background: var(--nh-mokka-dark, #4b3529); color: var(--nh-text-dark, #eceae3); }
 body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-mokka { background: var(--nh-mokka-light, #d9c3b0); color: var(--nh-text-light, #222); }
 body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-mokka { background: var(--nh-mokka-dark, #4b3529); color: var(--nh-text-dark, #eceae3); }
+/* Schwarz: dunkle Fläche in hell und dunkel, darum immer helle Schrift */
+.note-header.is-schwarz { --nh-bg: var(--nh-schwarz-light, #141414); color: #f2efe8; }
+body.nh-mode-dark .note-header.is-schwarz,
+body.nh-mode-auto.theme-dark .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; }
+body .nh-previews .nh-force-light .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-light, #141414); color: #f2efe8; }
+body .nh-previews .nh-force-dark .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; }
+.quote-card.is-schwarz { background: var(--nh-schwarz-light, #141414); color: #f2efe8; }
+body.qc-mode-dark .quote-card.is-schwarz,
+body.qc-mode-auto.theme-dark .quote-card.is-schwarz { background: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-schwarz { background: var(--nh-schwarz-light, #141414); color: #f2efe8; }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schwarz { background: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; }
 .note-header.is-mono { --nh-bg: var(--nh-mono-light, #ffffff); }
 body.nh-mode-dark .note-header.is-mono,
 body.nh-mode-auto.theme-dark .note-header.is-mono { --nh-bg: var(--nh-mono-dark, #111111); }
@@ -1269,10 +1280,10 @@ img.qc-media-resizing { max-width: none !important; height: auto !important; }
 .cmp-swatch[aria-pressed="true"] { outline: 2px solid var(--interactive-accent); outline-offset: 3px; }
 .cmp-swatch.is-sand { --nh-bg: var(--nh-sand-light); } .cmp-swatch.is-blau { --nh-bg: var(--nh-blau-light); } .cmp-swatch.is-salbei { --nh-bg: var(--nh-salbei-light); }
 .cmp-swatch.is-rose { --nh-bg: var(--nh-rose-light); } .cmp-swatch.is-lavendel { --nh-bg: var(--nh-lavendel-light); } .cmp-swatch.is-mint { --nh-bg: var(--nh-mint-light); }
-.cmp-swatch.is-ocker { --nh-bg: var(--nh-ocker-light); } .cmp-swatch.is-mokka { --nh-bg: var(--nh-mokka-light); } .cmp-swatch.is-mono { --nh-bg: var(--nh-mono-light); }
+.cmp-swatch.is-ocker { --nh-bg: var(--nh-ocker-light); } .cmp-swatch.is-mokka { --nh-bg: var(--nh-mokka-light); } .cmp-swatch.is-mono { --nh-bg: var(--nh-mono-light); } .cmp-swatch.is-schwarz { --nh-bg: var(--nh-schwarz-light); }
 .theme-dark .cmp-swatch.is-sand { --nh-bg: var(--nh-sand-dark); } .theme-dark .cmp-swatch.is-blau { --nh-bg: var(--nh-blau-dark); } .theme-dark .cmp-swatch.is-salbei { --nh-bg: var(--nh-salbei-dark); }
 .theme-dark .cmp-swatch.is-rose { --nh-bg: var(--nh-rose-dark); } .theme-dark .cmp-swatch.is-lavendel { --nh-bg: var(--nh-lavendel-dark); } .theme-dark .cmp-swatch.is-mint { --nh-bg: var(--nh-mint-dark); }
-.theme-dark .cmp-swatch.is-ocker { --nh-bg: var(--nh-ocker-dark); } .theme-dark .cmp-swatch.is-mokka { --nh-bg: var(--nh-mokka-dark); } .theme-dark .cmp-swatch.is-mono { --nh-bg: var(--nh-mono-dark); }
+.theme-dark .cmp-swatch.is-ocker { --nh-bg: var(--nh-ocker-dark); } .theme-dark .cmp-swatch.is-mokka { --nh-bg: var(--nh-mokka-dark); } .theme-dark .cmp-swatch.is-mono { --nh-bg: var(--nh-mono-dark); } .theme-dark .cmp-swatch.is-schwarz { --nh-bg: var(--nh-schwarz-dark); }
 .cmp-tplwrap { display: grid; grid-template-columns: 210px 1fr; gap: 16px; margin-top: 6px; }
 .cmp-tpllist { display: flex; flex-direction: column; gap: 4px; }
 .cmp-tplbtn { height: auto; text-align: left; display: block; white-space: normal; padding: 6px 10px; border-radius: 8px; }
