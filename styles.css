@@ -35,6 +35,46 @@ body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is
   background-image: var(--qc-grain-image, none);
   opacity: var(--qc-grain-opacity, 0);
 }
+/* Verlauf: unter dem Korn. Kratzer & Staub: über dem Korn, unter dem Text, je Karte ein anderer Ausschnitt.
+   Auf dunklen Karten ein zurückgenommener Verlauf und heller Staub. Werte aus Einstellungen → Quotes → Hintergrund. */
+.quote-card > .quote-card-fx {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--qc-gradient, none);
+}
+.quote-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--qc-dust-image, none);
+  background-size: var(--qc-dust-size, 600px);
+  background-position: var(--qc-dust-pos, 0 0);
+  opacity: var(--qc-dust-opacity, 0);
+}
+body.qc-mode-dark .quote-card > .quote-card-fx,
+body.qc-mode-auto.theme-dark .quote-card > .quote-card-fx,
+.quote-card-preview.qc-force-dark .quote-card > .quote-card-fx,
+.quote-card.is-schwarz > .quote-card-fx {
+  background-image: var(--qc-gradient-dark, none);
+}
+body.qc-mode-dark .quote-card::after,
+body.qc-mode-auto.theme-dark .quote-card::after,
+.quote-card-preview.qc-force-dark .quote-card::after,
+.quote-card.is-schwarz::after {
+  background-image: var(--qc-dust-image-dark, none);
+}
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is-schwarz) > .quote-card-fx {
+  background-image: var(--qc-gradient, none);
+}
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is-schwarz)::after {
+  background-image: var(--qc-dust-image, none);
+}
 /* Grain-Einstellungen: Schalter, Stärke mit Zahl, Körnung als Knöpfe mit Muster */
 .qc-grain-value {
   min-width: 2.4em;
@@ -87,6 +127,9 @@ body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is
   display: block;
   margin-bottom: 4px;
 }
+.qc-grain-types .qc-fx-thumb {
+  margin-bottom: 4px;
+}
 .qc-grain-type-name {
   font-weight: 600;
   color: var(--text-normal);
@@ -105,10 +148,153 @@ body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is
   font-size: 0.85em;
   font-variant-numeric: tabular-nums;
 }
-.qc-share-group.is-off .qc-share-range,
-.qc-share-group.is-off .qc-share-value,
-.qc-share-group.is-off .qc-share-chip:not(:first-child) {
+/* Teilen: Reiter (Format, Farbe, Hintergrund, Text, Position), darunter der gewählte Bereich */
+.qc-share-bar {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.qc-share-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.qc-share-modal button.qc-share-tab {
+  flex: 1;
+  height: auto;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  font-size: 0.8em;
+  font-weight: 600;
+}
+.qc-share-modal button.qc-share-tab.is-active {
+  background: var(--qc-share-color, var(--text-normal));
+  color: var(--qc-share-bg, var(--background-primary));
+  opacity: 1;
+}
+.qc-share-panel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  max-height: 38vh;
+  overflow-y: auto;
+}
+.qc-share-panel.is-hidden {
+  display: none;
+}
+.qc-share-size {
+  align-items: center;
+}
+.qc-share-label {
+  font-size: 0.85em;
+}
+/* Hintergrund: je Effekt eine Karte mit Schalter, Stärke und Arten, wie bei Kada Cam */
+.qc-share-fxs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+}
+.qc-share-fx {
+  border-radius: 14px;
+  padding: 10px 12px 12px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.qc-share-fx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.qc-share-fx-title {
+  font-weight: 600;
+}
+.qc-share-fx-value {
+  margin: 4px 0 2px;
+  font-size: 0.8em;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.qc-share-fx .qc-share-range,
+.qc-share-modal .qc-share-fx input.qc-share-range {
+  width: 100%;
+}
+.qc-share-fx.is-off .qc-share-fx-value,
+.qc-share-fx.is-off .qc-share-range,
+.qc-share-fx.is-off .qc-share-thumbs {
   opacity: 0.4;
+}
+.qc-share-modal button.qc-share-switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+.qc-share-modal button.qc-share-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--qc-share-bg, var(--background-primary));
+  transition: transform 0.15s;
+}
+.qc-share-modal button.qc-share-switch[aria-checked="true"] {
+  background: var(--qc-share-color, var(--text-normal));
+}
+.qc-share-modal button.qc-share-switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+.qc-share-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.qc-share-modal button.qc-share-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: auto;
+  padding: 4px 3px 5px;
+  border-radius: 10px;
+  box-shadow: none;
+  color: inherit;
+  background: transparent;
+  border: 1.5px solid color-mix(in srgb, currentColor 20%, transparent);
+  font-size: 0.72em;
+  white-space: normal;
+}
+.qc-share-modal button.qc-share-thumb.is-active {
+  border-color: currentColor;
+}
+.qc-share-thumb .qc-grain-thumb,
+.qc-share-thumb .qc-fx-thumb,
+.qc-fx-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  margin: 0;
+  background-color: #cdd2d4;
 }
 /* Dunkel: fest eingestellt oder automatisch, wenn Obsidian dunkel ist */
 body.qc-mode-dark .quote-card,

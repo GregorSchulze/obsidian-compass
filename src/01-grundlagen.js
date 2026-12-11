@@ -28,6 +28,12 @@ const DEFAULTS = {
   grainOn: true,
   grainAmount: 7,
   grainType: "classic",
+  // Verlauf sowie Kratzer & Staub, ebenfalls wie bei Kada Cam. Zunächst aus, damit bestehende Karten bleiben, wie sie sind.
+  gradientOn: false,
+  gradientAmount: 6,
+  gradientType: "pastel",
+  dustOn: false,
+  dustAmount: 5,
   quotesFolder: "40 Quotes",
   categoryThemes: {},
   shareFormat: "story",
@@ -155,6 +161,14 @@ function unitNoise(a) {
   for (let i = 0; i < a.length; i++) a[i] = (a[i] - mean) / sd;
 }
 
+// Zufallszahlen mit festem Startwert (mulberry32): gleiches Muster bei jedem Aufruf
+const seeded = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let v = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
+  return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
+};
+
 // Kornfeld: size × size Pixel, scale = Pixel je CSS-Pixel. Ergebnis: Werte um 0, positiv = mehr Silber (dunkler).
 const grainFields = new Map();
 function grainField(type, size, scale) {
@@ -167,13 +181,7 @@ function grainField(type, size, scale) {
   const ss = rOut < 1.2 ? 4 : 3; // Überabtastung, damit auch Körner unter einem Pixel rund werden
   const S = size * ss;
   const count = new Uint8Array(S * S), mark = new Uint8Array(S * S);
-  let seed = t.seed * 0x9e3779b1;
-  const rnd = () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let v = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
-    return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
-  };
+  const rnd = seeded(t.seed * 0x9e3779b1);
   const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
   const rMean = rOut * ss, er2 = rMean * rMean * Math.exp(t.spread * t.spread);
   const grains = Math.round((-Math.log(1 - GRAIN_COVER) / (Math.PI * er2)) * S * S);
@@ -270,7 +278,7 @@ function grainVars(s, doc, onReady) {
     for (const kind of ["light", "dark"]) {
       const key = [g.type, tilePx, kind].join("|");
       const cache = grainCache[kind];
-      if (cache.key !== key && cache.pending !== key) makeGrainImage(doc, g.type, tilePx, dpr, key, kind, onReady);
+      if (cache.key !== key && cache.pending !== key) makeTileImage(doc, cache, key, () => grainTile(doc, g.type, tilePx, dpr, GRAIN_LUM[kind]), onReady);
     }
   }
   return {
@@ -281,8 +289,9 @@ function grainVars(s, doc, onReady) {
     "--qc-grain-opacity-dark": String(grainOpacity(g, GRAIN_LUM.dark)),
   };
 }
-function makeGrainImage(doc, type, tilePx, dpr, key, kind, onReady) {
-  const cache = grainCache[kind];
+// Kachel kurz nach dem Aufruf rechnen und als blob:-Adresse in cache ablegen (auch für Kratzer & Staub).
+// make() liefert ein Canvas oder null. Die vorige Adresse wird freigegeben.
+function makeTileImage(doc, cache, key, make, onReady) {
   const done = (url, blobUrl) => {
     if (cache.blob) { try { URL.revokeObjectURL(cache.blob); } catch (e) { /* schon frei */ } }
     Object.assign(cache, { key, url, pending: "", blob: blobUrl || "" });
@@ -291,7 +300,7 @@ function makeGrainImage(doc, type, tilePx, dpr, key, kind, onReady) {
   const build = () => {
     if (cache.pending !== key) return; // inzwischen neuere Werte
     let cv = null;
-    try { cv = grainTile(doc, type, tilePx, dpr, GRAIN_LUM[kind]); } catch (e) { cv = null; }
+    try { cv = make(); } catch (e) { cv = null; }
     if (!cv) { cache.pending = ""; return; }
     if (typeof cv.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
       cv.toBlob((blob) => {
@@ -316,16 +325,19 @@ function makeGrainImage(doc, type, tilePx, dpr, key, kind, onReady) {
 // Körnung in ein Bild zeichnen (Teilen-Bild). „scale“ gleicht die Bildbreite an die Karte am Bildschirm an.
 // Die Kachel entsteht passend zur Bildgröße und wird 1:1 gekachelt, ohne Skalieren.
 let shareGrain = { key: "", tile: null };
-function paintGrain(c, w, h, s, scale) {
+// Helligkeit der Fläche an der Ecke (0–1, auf 0,05 gerundet); ohne Lesezugriff: helle Fläche annehmen
+function cornerLum(c) {
+  try {
+    const px = c.getImageData(2, 2, 1, 1).data;
+    return Math.round(((px[0] + px[1] + px[2]) / 765) * 20) / 20;
+  } catch (e) { return GRAIN_LUM.light; }
+}
+function paintGrain(c, w, h, s, scale, lum) {
   const g = grainValues(s);
   if (!grainOn(g)) return;
   scale = Math.max(0.5, Math.min(4, Number(scale) || 1));
-  // Helligkeit der Fläche an der Ecke messen, damit helle und dunkle Körner gleich stark wirken
-  let lum = GRAIN_LUM.light;
-  try {
-    const px = c.getImageData(2, 2, 1, 1).data;
-    lum = Math.round(((px[0] + px[1] + px[2]) / 765) * 20) / 20;
-  } catch (e) { /* ohne Lesezugriff: helle Fläche annehmen */ }
+  // Helligkeit der Kartenfarbe, damit helle und dunkle Körner gleich stark wirken
+  if (!Number.isFinite(lum)) lum = cornerLum(c);
   const size = Math.round(GRAIN_TILE * scale);
   const key = [g.type, size, lum].join("|");
   if (shareGrain.key !== key) shareGrain = { key, tile: grainTile(c.canvas.ownerDocument || activeDocument, g.type, size, scale, lum) };
@@ -337,6 +349,211 @@ function paintGrain(c, w, h, s, scale) {
   c.fillStyle = pattern;
   c.fillRect(0, 0, w, h);
   c.restore();
+}
+
+// ---------- Verlauf sowie Kratzer & Staub (Hintergrund) ----------
+// Wie bei Kada Cam: je Effekt ein Schalter und eine Stärke von 0 bis 10; den Verlauf gibt es in vier Arten.
+// Aus denselben Daten entstehen CSS-Verläufe für die Karten und Canvas-Verläufe für das Teilen-Bild.
+// Ebenen der Karte: Farbe, Verlauf (.quote-card-fx), Grain (::before), Kratzer & Staub (::after), Text.
+// Farbstopps: [r, g, b, Deckkraft bei Stärke 10, Position 0–1]. Radial: Mitte „at“ und Radius „size“ relativ zur Fläche.
+const GRADIENT_TYPES = {
+  soft: [{ type: "linear", angle: 160, stops: [[255, 255, 255, 0.55, 0], [255, 255, 255, 0, 0.5], [0, 0, 0, 0, 0.5], [0, 0, 0, 0.42, 1]] }],
+  leak: [
+    { type: "radial", at: [0, 0], size: 0.8, stops: [[255, 145, 75, 0.85, 0], [255, 185, 120, 0.4, 0.42], [255, 185, 120, 0, 1]] },
+    { type: "radial", at: [1, 1], size: 0.55, stops: [[255, 90, 70, 0.45, 0], [255, 90, 70, 0, 1]] },
+  ],
+  pastel: [{ type: "linear", angle: 180, stops: [[214, 160, 140, 0.7, 0], [200, 214, 222, 0.55, 0.32], [212, 160, 135, 0.65, 0.56], [200, 214, 222, 0.5, 0.78], [160, 204, 186, 0.72, 1]] }],
+  vignette: [{ type: "radial", at: [0.5, 0.45], size: 0.85, stops: [[0, 0, 0, 0, 0.42], [0, 0, 0, 0.55, 1]] }],
+};
+// Auf dunklen Karten werden helle und farbige Verläufe zurückgenommen, damit die Karte dunkel bleibt
+const GRADIENT_DARK = { soft: 0.6, leak: 0.5, pastel: 0.4, vignette: 1 };
+const fxAmount = (v, fallback) => Math.round(clampNum(v, 0, 10, fallback) * 10) / 10;
+const gradientValues = (s) => ({
+  on: !!(s && s.gradientOn === true),
+  amount: fxAmount(s && s.gradientAmount, DEFAULTS.gradientAmount),
+  type: s && Object.prototype.hasOwnProperty.call(GRADIENT_TYPES, s.gradientType) ? s.gradientType : DEFAULTS.gradientType,
+});
+const dustValues = (s) => ({
+  on: !!(s && s.dustOn === true),
+  amount: fxAmount(s && s.dustAmount, DEFAULTS.dustAmount),
+});
+const fxOn = (v) => !!(v && v.on && v.amount > 0);
+const gradientAlpha = (g, dark) => Math.min(1, g.amount / 10) * (dark ? GRADIENT_DARK[g.type] : 1);
+const rgba = (st, k) => "rgba(" + st[0] + ", " + st[1] + ", " + st[2] + ", " + (st[3] * k).toFixed(3) + ")";
+
+// Verlauf als CSS (Karten und Vorschaubilder). Nur Zahlen aus den festen Arten, nie Text aus Einstellungen.
+function gradientCss(g, dark) {
+  if (!fxOn(g)) return "none";
+  const k = gradientAlpha(g, dark);
+  return GRADIENT_TYPES[g.type].map((l) => {
+    const stops = l.stops.map((st) => rgba(st, k) + " " + (st[4] * 100).toFixed(1) + "%").join(", ");
+    if (l.type === "linear") return "linear-gradient(" + l.angle + "deg, " + stops + ")";
+    const r = l.size * 100 + "%";
+    return "radial-gradient(ellipse " + r + " " + r + " at " + l.at[0] * 100 + "% " + l.at[1] * 100 + "%, " + stops + ")";
+  }).join(", ");
+}
+
+// Derselbe Verlauf im Teilen-Bild, gerechnet wie CSS: linear über die Diagonale des Winkels, radial als Ellipse
+function paintGradient(c, w, h, g, dark) {
+  if (!fxOn(g)) return;
+  const k = gradientAlpha(g, dark);
+  for (const l of GRADIENT_TYPES[g.type]) {
+    c.save();
+    let grad;
+    if (l.type === "linear") {
+      const a = (l.angle * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a);
+      const len = Math.abs(w * dx) + Math.abs(h * dy);
+      grad = c.createLinearGradient(w / 2 - (dx * len) / 2, h / 2 - (dy * len) / 2, w / 2 + (dx * len) / 2, h / 2 + (dy * len) / 2);
+      for (const st of l.stops) grad.addColorStop(st[4], rgba(st, k));
+      c.fillStyle = grad;
+      c.fillRect(0, 0, w, h);
+    } else {
+      const rx = l.size * w, ry = l.size * h, mx = l.at[0] * w, my = l.at[1] * h, q = rx / ry;
+      c.translate(mx, my);
+      c.scale(1, 1 / q);
+      grad = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      for (const st of l.stops) grad.addColorStop(st[4], rgba(st, k));
+      c.fillStyle = grad;
+      c.fillRect(-mx, -my * q, w, h * q);
+    }
+    c.restore();
+  }
+}
+
+// Kratzer & Staub wie „Dust“ bei Kada Cam: lange, leicht wellige Kratzer in Laufrichtung des Films,
+// Härchen und Fasern, viele kleine und wenige größere Staubkörner. Nahtlose Kachel mit festem Muster;
+// jede Karte zeigt einen anderen Ausschnitt. Dunkler Staub auf hellen Karten, heller auf dunklen.
+const DUST_TILE = 600; // CSS-Pixel; feste Größe, damit Staub auf jeder Karte gleich groß wirkt
+const DUST_INK = { light: "35, 30, 25", dark: "246, 241, 232" };
+let dustShapeList = null;
+function dustShapes() {
+  if (dustShapeList) return dustShapeList;
+  const rnd = seeded(7 * 0x9e3779b1), S = DUST_TILE, out = [];
+  for (let i = 0; i < 6; i++) {
+    let x = rnd() * S;
+    const y = rnd() * S, len = S * (0.35 + rnd() * 0.65), pts = [];
+    for (let k = 0; k <= 16; k++) { x += (rnd() - 0.5) * 1.6; pts.push([x, y + (len * k) / 16, k > 0 && rnd() < 0.1]); }
+    out.push({ kind: "line", pts, w: 0.5 + rnd() * 0.7, a: 0.4 + rnd() * 0.45 });
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * S, y = rnd() * S, l = 10 + rnd() * 45, a = rnd() * Math.PI * 2;
+    out.push({ kind: "hair", x, y, cx: x + Math.cos(a) * l * 0.5 + (rnd() - 0.5) * l * 0.9, cy: y + Math.sin(a) * l * 0.5 + (rnd() - 0.5) * l * 0.9,
+      ex: x + Math.cos(a) * l, ey: y + Math.sin(a) * l, w: 0.6 + rnd() * 0.6, a: 0.5 + rnd() * 0.45 });
+  }
+  for (let i = 0; i < 260; i++) {
+    const big = rnd() < 0.07, r = big ? 1.6 + rnd() * 2.2 : 0.45 + rnd() * 1.0;
+    out.push({ kind: "dot", x: rnd() * S, y: rnd() * S, r, q: 0.45 + rnd() * 0.55, rot: rnd() * Math.PI, a: 0.5 + rnd() * 0.5 });
+  }
+  return (dustShapeList = out);
+}
+// Kachel als Canvas, scale = Pixel je CSS-Pixel; null ohne Canvas
+function dustTile(doc, scale, kind) {
+  const cv = doc && typeof doc.createElement === "function" ? doc.createElement("canvas") : null;
+  const c = cv && cv.getContext && cv.getContext("2d");
+  if (!c) return null;
+  const S = DUST_TILE, px = Math.round(S * Math.max(0.5, Math.min(4, Number(scale) || 1)));
+  cv.width = cv.height = px;
+  c.scale(px / S, px / S);
+  c.lineCap = "round";
+  const ink = DUST_INK[kind] || DUST_INK.light, shapes = dustShapes();
+  // Nahtlos: alles auch um eine Kachel versetzt zeichnen, was über den Rand ragt, erscheint gegenüber
+  for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+    c.save();
+    c.translate(ox, oy);
+    for (const sh of shapes) {
+      c.strokeStyle = c.fillStyle = "rgba(" + ink + ", " + sh.a.toFixed(2) + ")";
+      c.beginPath();
+      if (sh.kind === "line") {
+        c.lineWidth = sh.w;
+        sh.pts.forEach(([x, y, gap], k) => (k === 0 || gap ? c.moveTo(x, y) : c.lineTo(x, y)));
+        c.stroke();
+      } else if (sh.kind === "hair") {
+        c.lineWidth = sh.w;
+        c.moveTo(sh.x, sh.y);
+        c.quadraticCurveTo(sh.cx, sh.cy, sh.ex, sh.ey);
+        c.stroke();
+      } else {
+        c.ellipse(sh.x, sh.y, sh.r, sh.r * sh.q, sh.rot, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+  return cv;
+}
+const dustOpacity = (d) => (fxOn(d) ? Math.min(1, d.amount / 10) : 0);
+// Ausschnitt der Staub-Kachel je Karte, abgeleitet vom Zitat (FNV-1a), in CSS-Pixeln
+function dustPos(text) {
+  let h = 2166136261;
+  for (const ch of String(text || "")) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  h >>>= 0;
+  return { x: h % DUST_TILE, y: (h >>> 10) % DUST_TILE };
+}
+
+// CSS-Variablen für Verlauf und Staub. Die Staub-Kachel entsteht wie die Grain-Kachel kurz nach dem Aufruf,
+// höchstens in doppelter Auflösung (größer bringt bei Staub nichts, kostet aber Speicher).
+const dustCache = { light: { key: "", url: "none", pending: "", blob: "" }, dark: { key: "", url: "none", pending: "", blob: "" } };
+function fxVars(s, doc, onReady) {
+  const g = gradientValues(s), d = dustValues(s);
+  if (fxOn(d)) {
+    const win = doc && doc.defaultView;
+    const dpr = Math.min(2, Math.max(1, Number(win && win.devicePixelRatio) || 1));
+    for (const kind of ["light", "dark"]) {
+      const key = [Math.round(DUST_TILE * dpr), kind].join("|");
+      const cache = dustCache[kind];
+      if (cache.key !== key && cache.pending !== key) makeTileImage(doc, cache, key, () => dustTile(doc, dpr, kind), onReady);
+    }
+  }
+  return {
+    "--qc-gradient": gradientCss(g, false),
+    "--qc-gradient-dark": gradientCss(g, true),
+    "--qc-dust-image": fxOn(d) ? dustCache.light.url : "none",
+    "--qc-dust-image-dark": fxOn(d) ? dustCache.dark.url : "none",
+    "--qc-dust-size": DUST_TILE + "px",
+    "--qc-dust-opacity": String(dustOpacity(d)),
+  };
+}
+
+// Staub ins Teilen-Bild: Kachel passend zur Bildgröße, derselbe Ausschnitt wie auf der Karte
+let shareDust = { key: "", tile: null };
+function paintDust(c, w, h, d, scale, dark, pos) {
+  if (!fxOn(d)) return;
+  scale = Math.max(0.5, Math.min(4, Number(scale) || 1));
+  const kind = dark ? "dark" : "light";
+  const key = [scale.toFixed(3), kind].join("|");
+  if (shareDust.key !== key) shareDust = { key, tile: dustTile(c.canvas.ownerDocument || activeDocument, scale, kind) };
+  if (!shareDust.tile) return;
+  const pattern = c.createPattern(shareDust.tile, "repeat");
+  if (!pattern) return;
+  const ox = ((pos && pos.x) || 0) * scale, oy = ((pos && pos.y) || 0) * scale;
+  c.save();
+  c.globalAlpha = dustOpacity(d);
+  c.translate(ox, oy);
+  c.fillStyle = pattern;
+  c.fillRect(-ox, -oy, w, h);
+  c.restore();
+}
+
+const FX_TEXT = {
+  de: {
+    background: "Hintergrund", gradient: "Verlauf", dust: "Kratzer & Staub", strength: "Stärke", type: "Art", toggle: (name) => name + " an oder aus",
+    types: { soft: "Sanft", leak: "Licht", pastel: "Pastell", vignette: "Vignette" },
+    hints: { soft: "Ton in Ton", leak: "Lichteinfall", pastel: "Farbverlauf", vignette: "Dunkle Ränder" },
+  },
+  en: {
+    background: "Background", gradient: "Gradient", dust: "Scratches & dust", strength: "Strength", type: "Style", toggle: (name) => name + " on or off",
+    types: { soft: "Soft", leak: "Light", pastel: "Pastel", vignette: "Vignette" },
+    hints: { soft: "Tone on tone", leak: "Light leak", pastel: "Colour blend", vignette: "Dark edges" },
+  },
+};
+const fxText = () => FX_TEXT[uiLang()];
+
+// Kleines Muster für die Auswahlknöpfe des Verlaufs: volle Stärke auf neutralem Grau
+function gradientThumb(doc, type) {
+  const el = doc.createElement("span");
+  el.addClass("qc-fx-thumb");
+  el.setCssProps({ "background-image": gradientCss({ on: true, amount: 10, type }, false) });
+  return el;
 }
 
 // Kontrast nach WCAG
@@ -403,6 +620,10 @@ function quoteTheme(file) {
 function buildCard(el, { author, source, place, url, quote, translation }, theme) {
   el.empty();
   const card = el.createDiv({ cls: "quote-card is-" + (theme || "custom") });
+  // Ebene für den Verlauf; Staub je Karte an anderer Stelle der Kachel
+  card.createDiv({ cls: "quote-card-fx", attr: { "aria-hidden": "true" } });
+  const pos = dustPos(quote);
+  card.setCssProps({ "--qc-dust-pos": pos.x + "px " + pos.y + "px" });
   const line = [author, source, place].filter(Boolean).join(" · ");
   if (line || url) {
     const p = card.createEl("p", { cls: "quote-card-source" });

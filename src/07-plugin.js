@@ -230,6 +230,8 @@ module.exports = class QuoteCardPlugin extends Plugin {
   vars() {
     const s = this.settings;
     const n = s.notes;
+    // Grain- und Staub-Kacheln entstehen kurz nach dem Aufruf; danach die Stile erneut setzen
+    const redraw = () => { if (typeof this.applyStyles === "function") this.applyStyles(); };
     const v = {
       "--qc-bg-light": safeColor(s.bgLight, DEFAULTS.bgLight),
       "--qc-color-light": safeColor(s.colorLight, DEFAULTS.colorLight),
@@ -237,7 +239,7 @@ module.exports = class QuoteCardPlugin extends Plugin {
       "--qc-color-dark": safeColor(s.colorDark, DEFAULTS.colorDark),
       "--qc-radius": Number(s.radius) + "px",
       "--qc-quote-font": safeFont(s.quoteFont) || DEFAULTS.quoteFont,
-      "--qc-quote-size": Number(s.quoteSize) + "em",
+      "--qc-quote-size": clampNum(s.quoteSize, 0.6, 3, DEFAULTS.quoteSize) + "em",
       "--qc-quote-weight": WEIGHTS[s.quoteWeight] ? s.quoteWeight : "400",
       "--qc-quote-line-height": String(Number(s.quoteLineHeight)),
       "--qc-mark-size": Number(s.markSize) + "em",
@@ -263,7 +265,7 @@ module.exports = class QuoteCardPlugin extends Plugin {
       "--nh-label-size": Number(n.labelSize) + "em",
       "--nh-label-transform": n.labelUppercase ? "uppercase" : "none",
       "--qc-media-max": Math.max(200, Math.min(1200, Number(n.mediaMax) || 560)) + "px",
-    }, grainVars(s, activeDocument, () => { if (typeof this.applyStyles === "function") this.applyStyles(); }));
+    }, grainVars(s, activeDocument, redraw), fxVars(s, activeDocument, redraw));
   }
 
   applyStyles() {

@@ -19,7 +19,8 @@ const SHARE_TEXT = {
     editInfo: "Ändert nur das Bild, nicht die Notiz. „## “ am Zeilenanfang macht eine Überschrift.", original: "Original",
     format: "Format", lightDark: "Hell oder dunkel", light: "Hell", dark: "Dunkel", safezone: "Safezone",
     safezoneTitle: "Zeigt, was Instagram überdeckt oder abschneidet. Nur in der Vorschau, nie im Bild.", theme: "Farbthema", custom: "Eigene Farben",
-    text: "Text", smaller: "Schrift kleiner", larger: "Schrift größer", centered: "Zentriert", frame: "Rahmen", position: "Position",
+    controls: "Bild anpassen", tabs: { format: "Format", color: "Farbe", text: "Text", position: "Position" }, size: "Größe",
+    text: "Text", centered: "Zentriert", frame: "Rahmen", position: "Position",
     up: "Text nach oben", middle: "Mitte", middleAria: "Text mittig", down: "Text nach unten", edit: "Text bearbeiten",
     actions: "Aktionen", share: "Teilen", copy: "Kopieren", save: "Speichern", fullscreen: "Vollbild", close: "Schließen",
     page: (i, n) => "Bild " + i + " von " + n,
@@ -41,7 +42,8 @@ const SHARE_TEXT = {
     editInfo: "Changes only the image, not the note. “## ” at the start of a line makes a heading.", original: "Original",
     format: "Format", lightDark: "Light or dark", light: "Light", dark: "Dark", safezone: "Safe zone",
     safezoneTitle: "Shows what Instagram covers or crops. Only in the preview, never in the image.", theme: "Colour theme", custom: "Custom colours",
-    text: "Text", smaller: "Smaller text", larger: "Larger text", centered: "Centred", frame: "Frame", position: "Position",
+    controls: "Adjust image", tabs: { format: "Format", color: "Colour", text: "Text", position: "Position" }, size: "Size",
+    text: "Text", centered: "Centred", frame: "Frame", position: "Position",
     up: "Move text up", middle: "Middle", middleAria: "Centre text vertically", down: "Move text down", edit: "Edit text",
     actions: "Actions", share: "Share", copy: "Copy", save: "Save", fullscreen: "Full screen", close: "Close",
     page: (i, n) => "Image " + i + " of " + n,
@@ -58,6 +60,12 @@ const SHARE_TEXT = {
   },
 };
 const shareText = () => SHARE_TEXT[uiLang()];
+// Schriftgröße im Bild: 40 bis 160 Prozent
+const SHARE_SCALE = { min: 0.4, max: 1.6 };
+// Reiter im Teilen-Dialog; der zuletzt gewählte bleibt für das nächste Öffnen
+const SHARE_TABS = ["format", "color", "background", "text", "position"];
+let lastShareTab = SHARE_TABS[0];
+let shareUid = 0;
 
 // Farben und Schriften so, wie die Karte sie gerade zeigt: unsichtbare Karte zeichnen und auslesen
 function shareStyle(data, theme, mode) {
@@ -140,14 +148,15 @@ function wrapText(ctx, text, maxWidth) {
 }
 
 // Bild(er) zum Teilen zeichnen. opts: signature, guides (Safezone markieren), offset (-1 oben … 1 unten),
-// scale (Schriftgröße), align ("left" | "center"), frame (feiner Rahmen).
+// scale (Schriftgröße, 0,4–1,6), align ("left" | "center"), frame (feiner Rahmen),
+// fx (Grain, Verlauf, Kratzer & Staub; Schlüssel wie in den Einstellungen, sonst gelten diese).
 // Passt der Text nicht mehr gut lesbar auf ein Bild, verteilt er sich auf mehrere Bilder (Karussell) statt gekürzt zu werden.
 async function drawShareImages(data, style, format, opts) {
   opts = opts || {};
   const isText = data.kind === "text";
   const fmt = SHARE_FORMATS[format] || SHARE_FORMATS.story;
   const { w, h, safe } = fmt;
-  const scale = Math.max(0.6, Math.min(1.6, Number(opts.scale) || 1));
+  const scale = clampNum(opts.scale, SHARE_SCALE.min, SHARE_SCALE.max, 1);
   const center = opts.align === "center";
   const ctx = activeDocument.createElement("canvas").getContext("2d");
   const font = (weight, size, family, italic) => (italic ? "italic " : "") + weight + " " + Math.round(size) + "px " + family;
@@ -308,8 +317,13 @@ async function drawShareImages(data, style, format, opts) {
     const cs = (px) => { if ("letterSpacing" in c) c.letterSpacing = px; };
     c.fillStyle = style.bg;
     c.fillRect(0, 0, w, h);
-    // Körnung wie auf der Karte; das Bild ist breiter als eine Karte am Bildschirm, darum größer skaliert
-    paintGrain(c, w, h, opts.grain || (PLUGIN ? PLUGIN.settings : DEFAULTS), w / 600);
+    // Hintergrund wie auf der Karte: Verlauf, Korn, Kratzer & Staub. Das Bild ist breiter als eine Karte
+    // am Bildschirm, darum größer skaliert. Hell oder dunkel nach der Kartenfarbe.
+    const fx = opts.fx || (PLUGIN ? PLUGIN.settings : DEFAULTS);
+    const lum = cornerLum(c);
+    paintGradient(c, w, h, gradientValues(fx), lum < 0.5);
+    paintGrain(c, w, h, fx, w / 600, lum);
+    paintDust(c, w, h, dustValues(fx), w / 600, lum < 0.5, dustPos(data.quote));
     // Feiner Rahmen, außerhalb der Safezone und innerhalb dessen, was das Profilraster zeigt
     if (opts.frame) {
       const fx = fmt.crop ? fmt.crop.side + 4 : 48;
@@ -497,8 +511,11 @@ class ShareModal extends Modal {
     this.original = Object.assign({}, this.data);
     const s = plugin.settings;
     this.format = SHARE_FORMATS[s.shareFormat] ? s.shareFormat : "story";
-    // Körnung fürs Bild: Werte aus den Einstellungen, im Dialog je Bild änderbar
+    // Hintergrund fürs Bild: Werte aus den Einstellungen, im Dialog je Bild änderbar
     this.grain = grainValues(s);
+    this.gradient = gradientValues(s);
+    this.dust = dustValues(s);
+    this.tab = SHARE_TABS.includes(lastShareTab) ? lastShareTab : SHARE_TABS[0];
     this.mode = s.mode === "light" || s.mode === "dark" ? s.mode : (activeDocument.body.hasClass("theme-dark") ? "dark" : "light");
   }
 
@@ -550,23 +567,47 @@ class ShareModal extends Modal {
     this.textInput.addEventListener("input", onEdit);
     this.sourceInput.addEventListener("input", onEdit);
 
+    // Bedienung in Reitern: Format, Farbe, Hintergrund, Text, Position. Die Aktionen bleiben immer sichtbar.
     const bar = el.createDiv({ cls: "qc-share-bar" });
-    const group = (label) => bar.createDiv({ cls: "qc-share-group", attr: { role: "group", "aria-label": label } });
+    const F = fxText(), G = grainText();
+    const tabList = bar.createDiv({ cls: "qc-share-tabs", attr: { role: "tablist", "aria-label": T.controls } });
+    const panels = bar.createDiv({ cls: "qc-share-panels" });
+    const uid = "qc-share-" + (++shareUid);
+    this.tabs = SHARE_TABS.map((key) => {
+      const label = key === "background" ? F.background : T.tabs[key];
+      const tab = tabList.createEl("button", { cls: "qc-share-tab", text: label, attr: { role: "tab", id: uid + "-tab-" + key, "aria-controls": uid + "-" + key } });
+      const panel = panels.createDiv({ cls: "qc-share-panel", attr: { role: "tabpanel", id: uid + "-" + key, "aria-labelledby": uid + "-tab-" + key } });
+      tab.addEventListener("click", () => this.showTab(key));
+      return { key, tab, panel };
+    });
+    // Pfeiltasten wechseln den Reiter
+    tabList.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const i = this.tabs.findIndex((t) => t.key === this.tab);
+      const next = this.tabs[(i + step + this.tabs.length) % this.tabs.length];
+      this.showTab(next.key);
+      next.tab.focus();
+    });
+    const panel = (key) => this.tabs.find((t) => t.key === key).panel;
+    const group = (parent, label) => parent.createDiv({ cls: "qc-share-group", attr: { role: "group", "aria-label": label } });
     const chip = (parent, text, aria, onClick) => {
       const b = parent.createEl("button", { cls: "qc-share-chip", text, attr: aria ? { "aria-label": aria } : {} });
       b.addEventListener("click", onClick);
       return b;
     };
-    const formats = group(T.format);
+
+    // Format: Story, Post, Quadrat und die Safezone
+    const formats = group(panel("format"), T.format);
     this.formatButtons = Object.keys(SHARE_FORMATS).map((key) => [key, chip(formats, T.formats[key], null, () => { this.format = key; this.render(); })]);
-    const modes = group(T.lightDark);
-    this.modeButtons = [["light", T.light], ["dark", T.dark]].map(([key, label]) => [key, chip(modes, label, null, () => { this.mode = key; this.render(); })]);
-    this.sourceButton = chip(modes, this.kind === "text" ? T.title : T.source, null, () => { this.showSource = !this.showSource; this.render(); });
-    this.guideButton = chip(modes, T.safezone, null, () => { this.showGuides = !this.showGuides; this.render(); });
+    this.guideButton = chip(formats, T.safezone, null, () => { this.showGuides = !this.showGuides; this.render(); });
     this.guideButton.setAttr("title", T.safezoneTitle);
 
-    // Farbthemen als Farbpunkte; „Eigene Farben“ gibt es nur für Zitate
-    const themes = group(T.theme);
+    // Farbe: hell oder dunkel, Farbthemen als Farbpunkte; „Eigene Farben“ gibt es nur für Zitate
+    const modes = group(panel("color"), T.lightDark);
+    this.modeButtons = [["light", T.light], ["dark", T.dark]].map(([key, label]) => [key, chip(modes, label, null, () => { this.mode = key; this.render(); })]);
+    const themes = group(panel("color"), T.theme);
     const keys = Object.keys(THEMES).concat(this.kind === "quote" ? ["custom"] : []);
     this.themeButtons = keys.map((key) => {
       const name = key === "custom" ? T.custom : themeLabel(key);
@@ -575,38 +616,63 @@ class ShareModal extends Modal {
       return [key, b];
     });
 
-    // Körnung wie bei Kada Cam: an/aus, Stärke 0–10, Körnung
-    const G = grainText();
-    this.grainGroup = group(G.label);
-    this.grainToggle = chip(this.grainGroup, G.on, null, () => { this.grain.on = !this.grain.on; this.render(); });
-    this.grainRange = this.grainGroup.createEl("input", { cls: "qc-share-range", attr: { type: "range", min: "0", max: "10", step: "0.1", "aria-label": G.strength } });
-    this.grainRange.value = String(this.grain.amount);
-    this.grainValue = this.grainGroup.createSpan({ cls: "qc-share-value", text: this.grain.amount.toFixed(1) });
-    this.grainRange.addEventListener("input", () => {
-      this.grain.amount = Math.round(clampNum(this.grainRange.value, 0, 10, this.grain.amount) * 10) / 10;
-      this.grainValue.setText(this.grain.amount.toFixed(1));
-      window.clearTimeout(this.grainTimer);
-      this.grainTimer = window.setTimeout(() => this.render(), 120);
-    });
-    this.grainButtons = Object.keys(GRAIN_TYPES).map((key) => {
-      const b = chip(this.grainGroup, G.types[key], G.types[key] + ", " + G.hints[key], () => { this.grain.type = key; this.grain.on = true; this.render(); });
-      b.setAttr("title", G.hints[key]);
-      return [key, b];
-    });
+    // Hintergrund wie bei Kada Cam: je Effekt eine Karte mit Schalter, Stärke 0–10 und, wo es sie gibt, Arten
+    const fxBox = panel("background").createDiv({ cls: "qc-share-fxs" });
+    this.fxCards = [];
+    const fxCard = (title, state, choices) => {
+      const box = fxBox.createDiv({ cls: "qc-share-fx", attr: { role: "group", "aria-label": title } });
+      const head = box.createDiv({ cls: "qc-share-fx-head" });
+      head.createSpan({ cls: "qc-share-fx-title", text: title });
+      const sw = head.createEl("button", { cls: "qc-share-switch", attr: { role: "switch", "aria-label": F.toggle(title) } });
+      sw.addEventListener("click", () => { state.on = !state.on; this.render(); });
+      const value = box.createDiv({ cls: "qc-share-fx-value" });
+      const range = box.createEl("input", { cls: "qc-share-range", attr: { type: "range", min: "0", max: "10", step: "0.1", "aria-label": title + ", " + F.strength } });
+      range.value = String(state.amount);
+      range.addEventListener("input", () => {
+        state.amount = fxAmount(range.value, state.amount);
+        value.setText(F.strength + " : " + state.amount.toFixed(1));
+        this.renderSoon();
+      });
+      const row = choices ? box.createDiv({ cls: "qc-share-thumbs" }) : null;
+      const buttons = (choices || []).map(([key, name, hint, thumb]) => {
+        const b = row.createEl("button", { cls: "qc-share-thumb", attr: { "aria-label": name + ", " + hint, title: hint } });
+        b.appendChild(thumb);
+        b.createSpan({ cls: "qc-share-thumb-name", text: name });
+        b.addEventListener("click", () => { state.type = key; state.on = true; this.render(); });
+        return [key, b];
+      });
+      this.fxCards.push({ box, sw, range, value, state, buttons });
+    };
+    fxCard(F.gradient, this.gradient, Object.keys(GRADIENT_TYPES).map((k) => [k, F.types[k], F.hints[k], gradientThumb(activeDocument, k)]));
+    fxCard(F.dust, this.dust, null);
+    fxCard(G.label, this.grain, Object.keys(GRAIN_TYPES).map((k) => [k, G.types[k], G.hints[k], grainThumb(activeDocument, k, 48)]));
 
-    // Text: Größe, Ausrichtung, Rahmen, Position, Bearbeiten
-    const text = group(T.text);
-    chip(text, "A−", T.smaller, () => { this.scale = Math.max(0.7, Math.round((this.scale - 0.1) * 10) / 10); this.render(); });
-    chip(text, "A+", T.larger, () => { this.scale = Math.min(1.5, Math.round((this.scale + 0.1) * 10) / 10); this.render(); });
-    this.alignButton = chip(text, T.centered, null, () => { this.align = this.align === "center" ? "left" : "center"; this.render(); });
-    this.frameButton = chip(text, T.frame, null, () => { this.frame = !this.frame; this.render(); });
-    const position = group(T.position);
+    // Text: Größe als Regler (40–160 %), Ausrichtung, Rahmen, Quellenzeile
+    const size = group(panel("text"), T.size);
+    size.addClass("qc-share-size");
+    size.createSpan({ cls: "qc-share-label", text: T.size });
+    this.sizeRange = size.createEl("input", { cls: "qc-share-range", attr: { type: "range", min: String(SHARE_SCALE.min * 100), max: String(SHARE_SCALE.max * 100), step: "5", "aria-label": T.size } });
+    this.sizeRange.value = String(Math.round(this.scale * 100));
+    this.sizeValue = size.createSpan({ cls: "qc-share-value", text: Math.round(this.scale * 100) + " %" });
+    this.sizeRange.addEventListener("input", () => {
+      this.scale = clampNum(this.sizeRange.value, SHARE_SCALE.min * 100, SHARE_SCALE.max * 100, 100) / 100;
+      this.sizeValue.setText(Math.round(this.scale * 100) + " %");
+      this.renderSoon();
+    });
+    const look = group(panel("text"), T.text);
+    this.alignButton = chip(look, T.centered, null, () => { this.align = this.align === "center" ? "left" : "center"; this.render(); });
+    this.frameButton = chip(look, T.frame, null, () => { this.frame = !this.frame; this.render(); });
+    this.sourceButton = chip(look, this.kind === "text" ? T.title : T.source, null, () => { this.showSource = !this.showSource; this.render(); });
+
+    // Position: nach oben, Mitte, nach unten; Text fürs Bild bearbeiten
+    const position = group(panel("position"), T.position);
     chip(position, "↑", T.up, () => { this.offset = Math.max(-1, Math.round((this.offset - 0.25) * 4) / 4); this.render(); });
     this.centerButton = chip(position, T.middle, T.middleAria, () => { this.offset = 0; this.render(); });
     chip(position, "↓", T.down, () => { this.offset = Math.min(1, Math.round((this.offset + 0.25) * 4) / 4); this.render(); });
     this.editButton = chip(position, T.edit, null, () => this.toggleEdit());
+    this.showTab(this.tab);
 
-    const actions = group(T.actions);
+    const actions = bar.createDiv({ cls: "qc-share-group qc-share-actions", attr: { role: "group", "aria-label": T.actions } });
     const action = (icon, label, run, cta) => {
       const b = actions.createEl("button", { cls: "qc-share-action" + (cta ? " mod-cta" : "") });
       setIcon(b.createSpan({ cls: "qc-share-icon", attr: { "aria-hidden": "true" } }), icon);
@@ -628,7 +694,7 @@ class ShareModal extends Modal {
 
   onClose() {
     window.clearTimeout(this.editTimer);
-    window.clearTimeout(this.grainTimer);
+    window.clearTimeout(this.fxTimer);
     this.revoke();
     this.contentEl.empty();
   }
@@ -637,6 +703,24 @@ class ShareModal extends Modal {
     for (const u of this.urls.concat(this.guideUrls)) URL.revokeObjectURL(u);
     this.urls = [];
     this.guideUrls = [];
+  }
+
+  // Reiter zeigen; der zuletzt gewählte gilt beim nächsten Öffnen wieder
+  showTab(key) {
+    this.tab = lastShareTab = key;
+    for (const t of this.tabs) {
+      const on = t.key === key;
+      t.tab.setAttr("aria-selected", String(on));
+      t.tab.setAttr("tabindex", on ? "0" : "-1");
+      t.tab.toggleClass("is-active", on);
+      t.panel.toggleClass("is-hidden", !on);
+    }
+  }
+
+  // Beim Ziehen eines Reglers nicht jedes Zwischenbild zeichnen
+  renderSoon() {
+    window.clearTimeout(this.fxTimer);
+    this.fxTimer = window.setTimeout(() => this.render(), 120);
   }
 
   toggleEdit() {
@@ -674,10 +758,14 @@ class ShareModal extends Modal {
     const mark = (b, on) => { b.toggleClass("is-active", on); b.setAttr("aria-pressed", String(on)); };
     for (const [k, b] of this.formatButtons) mark(b, k === this.format);
     for (const [k, b] of this.modeButtons) mark(b, k === this.mode);
-    for (const [k, b] of this.grainButtons) mark(b, k === this.grain.type);
-    mark(this.grainToggle, this.grain.on);
-    this.grainGroup.toggleClass("is-off", !this.grain.on);
-    this.grainRange.disabled = !this.grain.on;
+    const F = fxText();
+    for (const fx of this.fxCards) {
+      fx.sw.setAttr("aria-checked", String(fx.state.on));
+      fx.box.toggleClass("is-off", !fx.state.on);
+      fx.range.disabled = !fx.state.on;
+      fx.value.setText(F.strength + " : " + fx.state.amount.toFixed(1));
+      for (const [k, b] of fx.buttons) mark(b, k === fx.state.type);
+    }
     mark(this.sourceButton, this.showSource);
     mark(this.guideButton, this.showGuides);
     mark(this.alignButton, this.align === "center");
@@ -697,7 +785,11 @@ class ShareModal extends Modal {
     const result = await drawShareImages(data, style, this.format, {
       signature: this.plugin.settings.shareSignature, guides: this.showGuides, offset: this.offset,
       scale: this.scale, align: this.align, frame: this.frame,
-      grain: { grainOn: this.grain.on, grainAmount: this.grain.amount, grainType: this.grain.type },
+      fx: {
+        grainOn: this.grain.on, grainAmount: this.grain.amount, grainType: this.grain.type,
+        gradientOn: this.gradient.on, gradientAmount: this.gradient.amount, gradientType: this.gradient.type,
+        dustOn: this.dust.on, dustAmount: this.dust.amount,
+      },
     });
     if (token !== this.token || !result || !result.blobs.length || result.blobs.some((b) => !b)) return;
     this.revoke();

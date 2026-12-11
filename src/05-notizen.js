@@ -292,6 +292,7 @@ const HOWTO = {
         "Das Zitat kommt aus dem Notiznamen oder aus der Eigenschaft „quote“.",
         "Die Quellenzeile kommt aus „author“, „source“ und „stelle“, der Link aus „link“, die Übersetzung aus „übersetzung“.",
         "Körnung (Grain): Einstellungen → Quotes → Grain. Grain an oder aus, Stärke von 0 bis 10 und eine von vier Körnungen: Fein (ISO 100), Klassisch (ISO 400), Grob (ISO 1600), Körnig (S/W 3200). Beim Teilen lässt sich das je Bild ändern.",
+        "Verlauf und Kratzer & Staub: Einstellungen → Quotes, gleich über Grain. Je ein Schalter und eine Stärke von 0 bis 10; den Verlauf gibt es als Sanft, Licht, Pastell oder Vignette. Beides ist zunächst aus. Beim Teilen findest du alles im Reiter „Hintergrund“.",
       ],
     },
     {
@@ -420,6 +421,7 @@ const HOWTO = {
         "The quote comes from the note name or from the property “quote”.",
         "The source line comes from “author”, “source” and “location”, the link from “link”, the translation from “translation”.",
         "Grain: Settings → Quotes → Grain. Turn it on or off, set the strength from 0 to 10 and pick one of four grain types: Fine (ISO 100), Classic (ISO 400), Coarse (ISO 1600), Grainy (B/W 3200). When sharing, you can change it per image.",
+        "Gradient and Scratches & dust: Settings → Quotes, just above Grain. Each has a switch and a strength from 0 to 10; the gradient comes as Soft, Light, Pastel or Vignette. Both start switched off. When sharing, you’ll find everything under the “Background” tab.",
       ],
     },
     {
