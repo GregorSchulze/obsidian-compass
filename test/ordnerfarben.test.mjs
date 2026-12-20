@@ -58,3 +58,18 @@ test("Eigenschaften: nur mit Schalter einklappen, auch wenn Obsidian die Funktio
   on.fold(view); on.fold({}); on.fold({ metadataEditor: {} });
   assert.deepEqual(calls, [[true, false]]);
 });
+
+test("Eigenschaften: bleiben zu, auch wenn Obsidian sie beim Laden wieder aufklappt; ein Klick beendet es", () => {
+  const frames = [], leaf = {};
+  globalThis.window = { requestAnimationFrame: (f) => frames.push(f), setTimeout: () => 0, clearTimeout() {} };
+  const view = new Base(); Object.assign(view, { file: { path: "a.md" }, leaf, metadataEditor: { collapsed: false, setCollapse(v) { this.collapsed = v; } } }); leaf.view = view;
+  const g = new lib.CursorGuard({ app: { workspace: { iterateAllLeaves: (f) => f(leaf), getActiveViewOfType: () => view } }, settings: { foldProperties: true } });
+  const meta = view.metadataEditor, frame = () => frames.splice(0).forEach((f) => f());
+  g.foldAll(); assert.equal(meta.collapsed, true);
+  meta.collapsed = false; frame(); assert.equal(meta.collapsed, true, "nach dem Laden wieder zu");
+  g.foldAll(); g.opened(false); assert.equal(frames.length, 1, "weitere Meldungen starten nichts doppelt und brechen nichts ab");
+  g.stop(); meta.collapsed = false; frame(); g.foldAll(); assert.equal(meta.collapsed, false, "nach einem Klick bleibt offen, was du öffnest");
+  view.file = { path: "b.md" }; g.foldAll(); assert.equal(meta.collapsed, true, "nächste Notiz wieder zu");
+  view.file = { path: "a.md" }; meta.collapsed = false; g.foldAll(); assert.equal(meta.collapsed, true, "zurück zur ersten: wieder zu");
+  delete globalThis.window;
+});

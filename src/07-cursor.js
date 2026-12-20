@@ -34,52 +34,83 @@ function cursorEscape(lines, line) {
   return -1;
 }
 
-// Kümmert sich ums Öffnen einer Notiz: Cursor aus dem Block und, wenn gewünscht, Eigenschaften einklappen
+// Kümmert sich ums Öffnen einer Notiz: Cursor aus dem Block und, wenn gewünscht, Eigenschaften einklappen.
+// „file-open“ kommt oft, bevor Obsidian den Inhalt lädt und dabei den zuletzt gemerkten Zustand wiederherstellt.
+// Deshalb wird nach dem Öffnen eine Weile nachgesehen, bis du klickst oder tippst.
+const FOLD_MS = 2500;
 class CursorGuard {
   constructor(plugin) {
     this.plugin = plugin;
     this.app = plugin.app;
     this.seen = new WeakMap();
+    this.folded = new WeakMap();
     this.timers = [];
+    this.run = {};
   }
 
   load() {
     const ws = this.app.workspace;
-    this.plugin.registerEvent(ws.on("file-open", () => this.opened(false)));
+    const look = () => { this.foldAll(); this.opened(false); };
+    // Nach einem Neustart lädt Obsidian offene Tabs verzögert, das meldet nur „layout-change“
+    for (const event of ["file-open", "active-leaf-change", "layout-change"]) this.plugin.registerEvent(ws.on(event, look));
     // Templater meldet, wenn eine neue Notiz ihre Vorlage bekommen hat
     this.plugin.registerEvent(ws.on("templater:new-note-from-template", () => this.opened(true)));
-    ws.onLayoutReady(() => {
-      ws.iterateAllLeaves((leaf) => { if (leaf.view instanceof MarkdownView) this.fold(leaf.view); });
-      this.opened(false);
-    });
+    ws.onLayoutReady(look);
     this.plugin.onEachWindow((doc) => {
       for (const type of ["pointerdown", "keydown"]) this.plugin.registerDomEvent(doc, type, () => this.stop(), { capture: true });
     });
+    this.plugin.register(() => this.stop());
   }
 
   stop() {
+    this.run = {};
     for (const t of this.timers) window.clearTimeout(t);
     this.timers = [];
   }
 
   // Je Tab und Notiz nur einmal: Beim Wechsel zwischen offenen Tabs bleibt der Cursor, wo er war
   opened(force) {
-    this.stop();
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (!view || !view.file || !view.leaf) return;
     const path = view.file.path;
     if (!force && this.seen.get(view.leaf) === path) return;
     this.seen.set(view.leaf, path);
-    this.fold(view);
+    for (const t of this.timers) window.clearTimeout(t);
+    this.timers = [];
+    if (force) this.keepFolded(view, path);
     if (this.plugin.settings.cursorGuard === false) return;
     this.timers = CURSOR_CHECKS.map((ms) => window.setTimeout(() => this.check(view, path), ms));
   }
 
-  // Eigenschaften einklappen. Aufklappen geht wie immer mit einem Klick auf die Überschrift; gemerkt wird hier nichts.
+  // Alle sichtbaren Notizen, auch nebeneinander geöffnete; je Tab und Notiz einmal
+  foldAll() {
+    if (this.plugin.settings.foldProperties !== true) return;
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      const view = leaf.view;
+      if (!(view instanceof MarkdownView) || !view.file || this.folded.get(leaf) === view.file.path) return;
+      this.folded.set(leaf, view.file.path);
+      this.keepFolded(view, view.file.path);
+    });
+  }
+
+  // In jedem Bild nachsehen, damit die offenen Eigenschaften gar nicht erst aufblitzen. stop() beendet es.
+  keepFolded(view, path) {
+    if (this.plugin.settings.foldProperties !== true) return;
+    const run = this.run;
+    const until = Date.now() + FOLD_MS;
+    const step = () => {
+      if (this.run !== run || !view.file || view.file.path !== path) return;
+      this.fold(view);
+      if (Date.now() < until) window.requestAnimationFrame(step);
+    };
+    step();
+  }
+
+  // Aufklappen geht wie immer mit einem Klick auf die Überschrift; gemerkt wird hier nichts.
   // metadataEditor ist keine offizielle Schnittstelle, deshalb vorher prüfen
   fold(view) {
     const meta = view.metadataEditor;
-    if (this.plugin.settings.foldProperties === true && meta && typeof meta.setCollapse === "function") meta.setCollapse(true, false);
+    if (this.plugin.settings.foldProperties === true && meta && meta.collapsed !== true && typeof meta.setCollapse === "function") meta.setCollapse(true, false);
   }
 
   check(view, path) {

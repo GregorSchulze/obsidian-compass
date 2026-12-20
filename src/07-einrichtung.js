@@ -119,7 +119,9 @@ function setupTemplate(lang, name, opts = {}) {
   if (T.dayQuote) body += "\n```quote-card\ntoday: " + (opts.quotes || "40 Quotes") + "\n```\n";
   // Unter leeren Überschriften zwei Leerzeilen: eine zum Schreiben, eine als Abstand
   body += "\n";
-  for (const s of T.sections) body += "## " + s[L] + "\n" + (s[2] || "") + "\n\n";
+  // Unter einer Zitatkarte reicht eine kleinere Überschrift (H3), sonst H2
+  const mark = T.quote ? "### " : "## ";
+  for (const s of T.sections) body += mark + s[L] + "\n" + (s[2] || "") + "\n\n";
   if (!T.quote) body += "```note-footer\n```\n";
   return "---\n" + fm.join("\n") + "\n---\n" + body;
 }
@@ -195,7 +197,7 @@ function setupQuoteNote(lang, q, today) {
   fm.push(k("übersetzung") + ":", k("teilen") + ": false", "date: " + yamlStr(today), "related: []", "tags:", "  - quotes");
   const name = setupQuoteName(text);
   if (name !== text) fm.push("quote: " + yamlStr(text));
-  return { name, content: "---\n" + fm.join("\n") + "\n---\n```quote-card\n```\n\n## " + ["Was es für mich bedeutet", "What it means to me"][L] + "\n\n" };
+  return { name, content: "---\n" + fm.join("\n") + "\n---\n```quote-card\n```\n\n### " + ["Was es für mich bedeutet", "What it means to me"][L] + "\n\n" };
 }
 
 function setupHome(lang, plan) {

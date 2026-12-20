@@ -210,3 +210,13 @@ test("Vorlagen ohne %%-Hinweise, vorgegebene Listenanfänge bleiben", () => {
     for (const [n, text] of Object.entries(starts)) assert.ok(p.files.find((f) => f.path.endsWith(n + " Template.md")).content.includes(text), lang + " " + n);
   }
 });
+
+test("Zitate: Überschrift nach der Karte ist H3, in Vorlage und Startzitaten; andere Vorlagen bleiben H2", () => {
+  for (const [lang, head] of [["de", "Was es für mich bedeutet"], ["en", "What it means to me"]]) {
+    const p = lib.setupPlan({ lang, topics: ALL, today: "2026-11-11" });
+    const quotes = p.files.filter((f) => f.kind === "quote" || f.path.endsWith("/Quote Template.md"));
+    assert.equal(quotes.length, 101);
+    for (const f of quotes) assert.ok(f.content.includes("```quote-card\n```\n\n### " + head + "\n"), f.path);
+    assert.ok(p.files.filter((f) => f.kind === "template" && !f.path.endsWith("/Quote Template.md")).every((f) => /^## /m.test(f.content) && !/^### /m.test(f.content)));
+  }
+});
