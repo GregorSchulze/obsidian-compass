@@ -6,7 +6,9 @@ Quote cards, a quote of the day, coloured note headers, a home dashboard, image 
 
 - **Quote cards.** A `quote-card` block shows a note's quote as a card. `quote-rotator` cycles through a folder of quotes. A quote of the day changes daily and is the same everywhere on that day. Cards can carry film grain: turn it on or off, set the strength from 0 to 10 and pick one of four grain types modelled on real film (Fine, Classic, Coarse, Grainy). A gradient (Soft, Light, Pastel, Vignette) and film scratches and dust can be added the same way. When sharing, you can change all of it per image.
 - **Share as image.** Turn any quote or passage into an image for stories (9:16), posts (4:5) or squares (1:1). Images come in light or dark and keep text out of the areas Instagram covers. Long texts become a carousel.
-- **Note header and footer.** A coloured header shows area, status, title, summary, date and sources. You can edit the title and summary right in the header. Each template can have its own colour.
+- **Note header and footer.** A coloured header shows area, status, title, summary, date and sources. You can edit the title and summary right in the header. Each folder or template can have its own colour, from 14 themes.
+- **Colour per folder.** Keep one design and give every top-level folder its own colour, for headers, footers and quote cards. The colour follows when you rename the folder.
+- **Folded properties.** Optionally, notes open with their properties folded.
 - **Cards, not code.** When a note opens with the cursor inside a Compass block, Live Preview would show its code. Compass moves the cursor to the line below, only right after opening. You can turn this off in the settings.
 - **Home dashboard.** The `home-dashboard` block shows a greeting, rotating quotes, tiles for your folders, reading progress and recently edited notes.
 - **Arrange images and videos.** Place media left or right with text flowing around it, centred, or side by side. On iPhone and iPad, resize images with a touch grip.

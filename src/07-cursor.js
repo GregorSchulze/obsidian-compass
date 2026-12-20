@@ -34,6 +34,7 @@ function cursorEscape(lines, line) {
   return -1;
 }
 
+// Kümmert sich ums Öffnen einer Notiz: Cursor aus dem Block und, wenn gewünscht, Eigenschaften einklappen
 class CursorGuard {
   constructor(plugin) {
     this.plugin = plugin;
@@ -47,7 +48,10 @@ class CursorGuard {
     this.plugin.registerEvent(ws.on("file-open", () => this.opened(false)));
     // Templater meldet, wenn eine neue Notiz ihre Vorlage bekommen hat
     this.plugin.registerEvent(ws.on("templater:new-note-from-template", () => this.opened(true)));
-    ws.onLayoutReady(() => this.opened(false));
+    ws.onLayoutReady(() => {
+      ws.iterateAllLeaves((leaf) => { if (leaf.view instanceof MarkdownView) this.fold(leaf.view); });
+      this.opened(false);
+    });
     this.plugin.onEachWindow((doc) => {
       for (const type of ["pointerdown", "keydown"]) this.plugin.registerDomEvent(doc, type, () => this.stop(), { capture: true });
     });
@@ -61,13 +65,21 @@ class CursorGuard {
   // Je Tab und Notiz nur einmal: Beim Wechsel zwischen offenen Tabs bleibt der Cursor, wo er war
   opened(force) {
     this.stop();
-    if (this.plugin.settings.cursorGuard === false) return;
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (!view || !view.file || !view.leaf) return;
     const path = view.file.path;
     if (!force && this.seen.get(view.leaf) === path) return;
     this.seen.set(view.leaf, path);
+    this.fold(view);
+    if (this.plugin.settings.cursorGuard === false) return;
     this.timers = CURSOR_CHECKS.map((ms) => window.setTimeout(() => this.check(view, path), ms));
+  }
+
+  // Eigenschaften einklappen. Aufklappen geht wie immer mit einem Klick auf die Überschrift; gemerkt wird hier nichts.
+  // metadataEditor ist keine offizielle Schnittstelle, deshalb vorher prüfen
+  fold(view) {
+    const meta = view.metadataEditor;
+    if (this.plugin.settings.foldProperties === true && meta && typeof meta.setCollapse === "function") meta.setCollapse(true, false);
   }
 
   check(view, path) {

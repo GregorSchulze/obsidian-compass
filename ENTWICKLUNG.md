@@ -15,7 +15,7 @@ Dieses Repository ist die Quelle. Im Vault liegt nur das gebaute Plugin unter `.
 | `src/05-notizen.js` | `note-header`, Farbthemen, How To, `note-footer` |
 | `src/06-einstellungen.js` | Einstellungsreiter mit Sprachwahl Deutsch/Englisch |
 | `src/07-bestand.js` | In einen vorhandenen Vault einbauen: Vault lesen, Ordner vorschlagen, Plan, Ausführen, Fenster (DE/EN) |
-| `src/07-cursor.js` | Cursor beim Öffnen aus Compass-Blöcken rücken, damit die Karte statt ihres Codes erscheint |
+| `src/07-cursor.js` | Beim Öffnen einer Notiz: Cursor aus Compass-Blöcken rücken, damit die Karte statt ihres Codes erscheint; Eigenschaften auf Wunsch einklappen (`foldProperties`) |
 | `src/07-einrichtung.js` | Einrichtung für Einsteiger: Ordner, Vorlagen, Listen, Startseite, Plugin-Empfehlungen (DE/EN) |
 | `src/07-einrichtung-zitate.js` | 100 Startzitate, ohne Autor oder gemeinfrei, jeweils deutsch und englisch |
 | `src/07-medien.js` | Bilder und Videos anordnen: Leiste und Stichwort im Link |
@@ -72,4 +72,5 @@ Vorher Obsidians Prüfer laufen lassen (`eslint-plugin-obsidianmd`, Empfehlungs-
 - Ältere Installationen: `LEGACY_DEFAULTS` in `src/07-einrichtung.js` hält die früheren Standards fest (deutsche Eigenschaften, Medienordner, Zitat-Vorlage, Teilen-Ordner). Wer Compass schon vor 2.6.0 hatte, bekommt die Einrichtung nie von selbst.
 - Eigenschaften gibt es deutsch und englisch (`kernaussage` / `summary` …). Compass liest beide, `PROP_EN` in `src/01-grundlagen.js` ordnet sie zu. Neue Namen richten sich nach `noteLang`, nicht nach der Oberfläche.
 - Die Oberfläche gibt es englisch und deutsch, umschaltbar in den Einstellungen unter „Language / Sprache“ (`settings.lang`). Jede Datei hat ein Textobjekt `{ de, en }` (`…_TEXT`, die Anleitung in `HOWTO`). `test/texte.test.mjs` prüft, dass jede Text-ID in beiden Sprachen existiert.
+- Farbe einer Notiz: Ordner (`folderThemes`, oberste Ebene) vor Vorlage (`templateThemes`) vor `color:` im Block vor Standard-Thema. Bei Zitatkarten geht die Kategorie (`categoryThemes`) vor dem Ordner.
 - Schlüsselwörter in Codeblöcken und Bild-Links sind englisch (`folder`, `tile`, `today`, `right` …). Die deutschen aus älteren Notizen gelten weiter: `KEYWORDS_DE` und `blockOptions` in `src/01-grundlagen.js`, `MEDIA_LAYOUT_DE` in `src/07-medien.js`, `THEME_EN` für Farbnamen.

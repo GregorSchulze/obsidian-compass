@@ -34,6 +34,7 @@ module.exports = class QuoteCardPlugin extends Plugin {
     this.headers = new Set();
     this.footers = new Set();
     this.settings.categoryThemes = Object.assign({}, this.settings.categoryThemes);
+    this.settings.notes.folderThemes = Object.assign({}, this.settings.notes.folderThemes);
     if (this.settings.shareFolder === "_assets/Quotes geteilt") this.settings.shareFolder = DEFAULTS.shareFolder;
     this.settings = { ...this.settings, ...firstRunSettings(stored) };
     this.quoteViews = new Set();
@@ -158,6 +159,14 @@ module.exports = class QuoteCardPlugin extends Plugin {
       this.app.workspace.onLayoutReady(() => this.app.workspace.iterateAllLeaves(addAction));
       this.registerEvent(this.app.workspace.on("active-leaf-change", addAction));
     }
+    // Benennst du einen Ordner um, zieht seine Farbe mit
+    this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
+      const map = this.settings.notes.folderThemes;
+      if (!file.children || file.path.includes("/") || !Object.hasOwn(map, oldPath)) return;
+      map[file.path] = map[oldPath];
+      delete map[oldPath];
+      void this.saveSettings();
+    }));
     // Beim Öffnen die Karte zeigen, nicht ihren Code
     new CursorGuard(this).load();
     // Bilder und Videos anordnen (Leiste über dem Embed in der Live-Vorschau)

@@ -4,6 +4,10 @@ const SETTINGS_TEXT = {
     language: "Sprache / Language",
     languageDesc: "Für Einstellungen, Dialoge, Menüs und Hinweise. Befehlsnamen wechseln nach einem Neustart von Obsidian.",
     cursorGuard: "Karten beim Öffnen zeigen", cursorGuardDesc: "Obsidian setzt den Cursor beim Öffnen oft in den ersten Block und zeigt dann Code statt der Karte. Compass rückt ihn in die Zeile darunter. Zum Bearbeiten einfach in den Block klicken.",
+    foldProperties: "Eigenschaften eingeklappt öffnen", foldPropertiesDesc: "Klappt die Eigenschaften beim Öffnen jeder Notiz ein. Ein Klick auf „Eigenschaften“ zeigt sie.",
+    folders: "Farbe pro Ordner", foldersDesc: "Das Design bleibt gleich, jeder Ordner bekommt seine Farbe. Sie gilt für alle Notizen und Zitatkarten darin, auch in Unterordnern, und geht vor Vorlage und Standard-Thema.",
+    folderNone: "Keine eigene Farbe", allFolders: "Alle Ordnerfarben aufheben", allFoldersDesc: "Danach gelten wieder Vorlage und Standard-Thema.",
+    folderExceptions: (list) => " Vorrang haben die Ordnerfarben: " + list + ". Diese änderst du bei „Farbe pro Ordner“ im Reiter Notizen.",
     noteLang: "Eigenschaften in Notizen", noteLangDesc: "Namen, die Compass für neue Eigenschaften verwendet, z. B. summary oder kernaussage. Vorhandene behalten ihren Namen, Compass liest beide.",
     tabsAria: "Einstellungen für", tabs: { quotes: "Quotes", notes: "Notizen", howto: "How To" },
     setup: "Einrichtung / Setup", setupDesc: "Legt Ordner, Vorlagen, Listen, Startseite und 100 Startzitate an, auf Deutsch oder Englisch. Vorhandenes wird nie überschrieben.",
@@ -67,6 +71,10 @@ const SETTINGS_TEXT = {
     language: "Language / Sprache",
     languageDesc: "For settings, dialogs, menus and notices. Command names change after restarting Obsidian.",
     cursorGuard: "Show cards when opening", cursorGuardDesc: "Obsidian often places the cursor in the first block when a note opens, which shows code instead of the card. Compass moves it to the line below. To edit, just click into the block.",
+    foldProperties: "Open notes with properties folded", foldPropertiesDesc: "Folds the properties whenever you open a note. Click “Properties” to show them.",
+    folders: "Colour per folder", foldersDesc: "The design stays the same, each folder gets its own colour. It applies to all notes and quote cards inside, including subfolders, and comes before template and default theme.",
+    folderNone: "No colour of its own", allFolders: "Remove all folder colours", allFoldersDesc: "Template and default theme apply again afterwards.",
+    folderExceptions: (list) => " Folder colours come first: " + list + ". Change these under “Colour per folder” in the Notes tab.",
     noteLang: "Properties in notes", noteLangDesc: "Names Compass uses for new properties, e.g. summary or kernaussage. Existing ones keep their names; Compass reads both.",
     tabsAria: "Settings for", tabs: { quotes: "Quotes", notes: "Notes", howto: "How To" },
     setup: "Setup", setupDesc: "Creates folders, templates, lists, a home page and 100 starter quotes, in English or German. Nothing that already exists is ever overwritten.",
@@ -159,6 +167,11 @@ class QuoteCardSettings extends PluginSettingTab {
     new Setting(containerEl).setName(T.cursorGuard).setDesc(T.cursorGuardDesc)
       .addToggle((t) => t.setValue(this.plugin.settings.cursorGuard !== false).onChange(async (v) => {
         this.plugin.settings.cursorGuard = v;
+        await this.plugin.saveSettings();
+      }));
+    new Setting(containerEl).setName(T.foldProperties).setDesc(T.foldPropertiesDesc)
+      .addToggle((t) => t.setValue(this.plugin.settings.foldProperties === true).onChange(async (v) => {
+        this.plugin.settings.foldProperties = v;
         await this.plugin.saveSettings();
       }));
     // Version, damit man auf jedem Gerät sieht, welche Fassung geladen ist (z. B. iPhone nach iCloud-Abgleich)
@@ -263,8 +276,10 @@ class QuoteCardSettings extends PluginSettingTab {
     new Setting(containerEl).setName(T.colorTheme).setHeading();
     const mapped = Object.entries(s.categoryThemes).filter(([, v]) => themeOptions[v]);
     const exceptions = mapped.length ? T.quoteExceptions(mapped.map(([k, v]) => k + " → " + themeName(v)).join(", ")) : "";
+    const quoteFolderTheme = folderTheme(this.plugin, s.quotesFolder + "/");
+    const byFolder = quoteFolderTheme ? T.folderExceptions(s.quotesFolder.split("/")[0] + " → " + themeName(quoteFolderTheme)) : "";
     new Setting(containerEl).setName(T.defaultTheme)
-      .setDesc(T.quoteThemeDesc + exceptions)
+      .setDesc(T.quoteThemeDesc + exceptions + byFolder)
       .addDropdown((d) => d.addOptions(themeOptions).setValue(s.quoteTheme)
         .onChange(async (v) => { s.quoteTheme = v; await save(); this.display(); }));
     new Setting(containerEl).setName(T.mode)
@@ -282,7 +297,7 @@ class QuoteCardSettings extends PluginSettingTab {
       .sort((a, b) => a.localeCompare(b, uiLang()));
     for (const cat of categories) {
       new Setting(containerEl).setName(cat)
-        .addDropdown((d) => d.addOptions(Object.assign({ "": T.standard(themeName(s.quoteTheme)) }, themeOptions))
+        .addDropdown((d) => d.addOptions(Object.assign({ "": T.standard(themeName(quoteFolderTheme || s.quoteTheme)) }, themeOptions))
           .setValue(s.categoryThemes[cat] || "")
           .onChange(async (v) => {
             if (v) s.categoryThemes[cat] = v;
@@ -394,7 +409,7 @@ class QuoteCardSettings extends PluginSettingTab {
         // Nur das Aussehen zurücksetzen. Sprache, Ordner, Vorlage und Einrichtung bleiben, sonst zeigten Kacheln und Listen ins Leere.
         const s = this.plugin.settings;
         const keep = {};
-        for (const k of ["lang", "noteLang", "cursorGuard", "quotesFolder", "mediaFolder", "quoteTemplate", "shareFolder", "shareSignature", "setupDone", "setupTemplater"]) keep[k] = s[k];
+        for (const k of ["lang", "noteLang", "cursorGuard", "foldProperties", "quotesFolder", "mediaFolder", "quoteTemplate", "shareFolder", "shareSignature", "setupDone", "setupTemplater"]) keep[k] = s[k];
         this.plugin.settings = { ...DEFAULTS, ...keep, categoryThemes: {}, notes: s.notes };
         await this.plugin.saveSettings();
         this.display();
@@ -442,6 +457,28 @@ class QuoteCardSettings extends PluginSettingTab {
     new Setting(containerEl).setName(T.mode)
       .setDesc(T.noteModeDesc)
       .addDropdown((d) => d.addOptions(baseText().modes).setValue(s.mode).onChange(async (v) => { s.mode = v; await save(); }));
+
+    // Oberste Ordner einem Thema zuordnen, mit Farbpunkt; Ordner mit „_“ oder „.“ am Anfang sind Ablagen ohne Notizen
+    new Setting(containerEl).setName(T.folders).setDesc(T.foldersDesc).setHeading();
+    const tops = this.app.vault.getRoot().children.filter((c) => c.children && !/^[._]/.test(c.name)).map((c) => c.name)
+      .sort((a, b) => a.localeCompare(b, uiLang(), { numeric: true }));
+    for (const name of tops) {
+      const row = new Setting(containerEl).setName(name);
+      const current = folderTheme(this.plugin, name + "/");
+      if (current) row.controlEl.createSpan({ cls: "cmp-swatch cmp-dot is-" + current, attr: { "aria-hidden": "true" } });
+      row.addDropdown((d) => d.addOptions(Object.assign({ "": T.folderNone }, themeOptions)).setValue(current).onChange(async (v) => {
+        if (v) s.folderThemes[name] = v;
+        else delete s.folderThemes[name];
+        await save();
+        this.display();
+      }));
+    }
+    new Setting(containerEl).setName(T.allFolders).setDesc(T.allFoldersDesc)
+      .addButton((b) => b.setButtonText(T.clear).onClick(async () => {
+        s.folderThemes = {};
+        await save();
+        this.display();
+      }));
 
     // Vorlagen einem Thema zuordnen. Neue Notizen tragen ihre Vorlage in „vorlage“, so wirkt eine Änderung sofort auch auf bestehende Notizen.
     new Setting(containerEl).setName(T.templates).setHeading();

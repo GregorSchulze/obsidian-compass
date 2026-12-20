@@ -1,9 +1,19 @@
 // ```note-header``` zeichnet den farbigen Kopf einer Notiz: Bereich, Status, Titel, Kernaussage, Datum, Bezug.
-// Farbe: zuerst das Farbthema der Vorlage (Eigenschaft „vorlage“, Zuordnung in den Einstellungen),
+// Farbe: zuerst das Farbthema des Ordners, dann das der Vorlage (Eigenschaft „vorlage“), beides aus den Einstellungen,
 // sonst „color: …“ im Block (früher „farbe:“), sonst das Standard-Thema. Alles kommt live aus den Eigenschaften der Notiz.
 
-// Thema einer Notiz: Vorlage vor „color:“ im Block vor Standard-Thema
-function noteTheme(plugin, fm, blockColor) {
+// Farbthema des obersten Ordners, in dem die Notiz liegt, oder "" ohne Zuordnung. Unterordner erben es.
+function folderTheme(plugin, path) {
+  const map = plugin.settings.notes.folderThemes || {};
+  const parts = String(path || "").split("/");
+  const theme = parts.length > 1 && Object.hasOwn(map, parts[0]) ? map[parts[0]] : "";
+  return Object.hasOwn(THEMES, theme) ? theme : "";
+}
+
+// Thema einer Notiz: Ordner vor Vorlage vor „color:“ im Block vor Standard-Thema
+function noteTheme(plugin, fm, blockColor, path) {
+  const byFolder = folderTheme(plugin, path);
+  if (byFolder) return byFolder;
   const n = plugin.settings.notes;
   const byTemplate = n.templateThemes[plain(fmGet(fm, "vorlage"))];
   if (THEMES[byTemplate]) return byTemplate;
@@ -21,7 +31,7 @@ class NoteHeader extends MarkdownRenderChild {
   }
 
   theme(fm) {
-    return noteTheme(this.plugin, fm, this.blockColor);
+    return noteTheme(this.plugin, fm, this.blockColor, this.sourcePath);
   }
 
   onunload() {
@@ -199,9 +209,9 @@ NoteHeader.prototype.makeEditable = function (el, file, fm) {
 };
 
 // Englische Farbnamen für „color:“ im Block; die Schlüssel der Themen selbst bleiben (sand, blau …)
-const THEME_EN = { blue: "blau", sage: "salbei", lavender: "lavendel", ochre: "ocker", mocha: "mokka", black: "schwarz", "black/white": "mono" };
+const THEME_EN = { blue: "blau", sage: "salbei", lavender: "lavendel", ochre: "ocker", mocha: "mokka", apricot: "aprikose", slate: "schiefer", black: "schwarz", "black/white": "mono" };
 const themeKey = (v) => { const l = String(v || "").trim().split(/\s+/)[0].toLowerCase(); return THEME_EN[l] || l; };
-const THEMES = { sand: "Sand", blau: "Blau", salbei: "Salbei", rose: "Rosé", lavendel: "Lavendel", mint: "Mint", ocker: "Ocker", mokka: "Mokka", schwarz: "Schwarz", mono: "Schwarz/Weiß" };
+const THEMES = { sand: "Sand", blau: "Blau", salbei: "Salbei", rose: "Rosé", lavendel: "Lavendel", mint: "Mint", ocker: "Ocker", mokka: "Mokka", aprikose: "Aprikose", teal: "Petrol", indigo: "Indigo", schiefer: "Schiefer", schwarz: "Schwarz", mono: "Schwarz/Weiß" };
 
 // Texte für Kopf und Footer der Notizen; die Schlüssel der Farbthemen (sand, blau …) bleiben in beiden Sprachen gleich
 const NOTE_TEXT = {
@@ -215,7 +225,7 @@ const NOTE_TEXT = {
     backlinks: "Verweist hierher", related: "Verwandt", tags: "Schlagworte", modified: "Zuletzt geändert", created: "erstellt ",
   },
   en: {
-    themes: { sand: "Sand", blau: "Blue", salbei: "Sage", rose: "Rosé", lavendel: "Lavender", mint: "Mint", ocker: "Ochre", mokka: "Mocha", schwarz: "Black", mono: "Black/White" },
+    themes: { sand: "Sand", blau: "Blue", salbei: "Sage", rose: "Rosé", lavendel: "Lavender", mint: "Mint", ocker: "Ochre", mokka: "Mocha", aprikose: "Apricot", teal: "Teal", indigo: "Indigo", schiefer: "Slate", schwarz: "Black", mono: "Black/White" },
     by: "By ", to: "To ", servings: " servings", about: "About: ", sources: "Sources: ", sourceAria: "Source: ", share: "Share ✓",
     readTime: (min, words) => min + " min read · " + words + " words", tasks: "Tasks", tasksDone: "Tasks done", toc: "Contents",
     titleTitle: "Click to change the title", titleAria: "Title, click to change",
@@ -240,6 +250,10 @@ const NOTE_DEFAULTS = {
   mintLight: "#c3ddd3", mintDark: "#25423b",
   ockerLight: "#e8d7a6", ockerDark: "#4a3f22",
   mokkaLight: "#d9c3b0", mokkaDark: "#4b3529",
+  aprikoseLight: "#f1cba6", aprikoseDark: "#573823",
+  tealLight: "#a9d4d6", tealDark: "#16464a",
+  indigoLight: "#babfe9", indigoDark: "#343a68",
+  schieferLight: "#c5cdd7", schieferDark: "#353f4b",
   schwarzLight: "#141414", schwarzDark: "#0b0b0b",
   monoLight: "#ffffff", monoDark: "#111111",
   textLight: "#222222", textDark: "#eceae3",
@@ -257,6 +271,8 @@ const NOTE_DEFAULTS = {
   showFooter: true,
   showNav: true,
   templateFolder: "99 System/_Template",
+  // Oberster Ordner → Farbthema, z. B. { "40 Quotes": "blau" }. Leer: Es gelten Vorlage, Block und Standard.
+  folderThemes: {},
   templateThemes: {
     Write: "salbei", Buch: "blau", Reflexion: "blau", Rezept: "blau",
     Journal: "ocker", Jahresrückblick: "ocker", Everyday: "sand", Note: "sand",
@@ -324,7 +340,7 @@ const HOWTO = {
     },
     {
       title: "Beliebigen Text als Bild teilen",
-      text: "Geht in jeder Notiz, auch mit normalem Fließtext. Das Bild hat die Farbe der Notiz, also das Thema ihrer Vorlage.",
+      text: "Geht in jeder Notiz, auch mit normalem Fließtext. Das Bild hat die Farbe der Notiz, also die ihres Ordners oder ihrer Vorlage.",
       code: "Text markieren → Rechtsklick → „Auswahl als Bild teilen“",
       tips: [
         "Ohne Markierung wird der Absatz an der Schreibmarke geteilt („Absatz als Bild teilen“).",
@@ -373,7 +389,7 @@ const HOWTO = {
       code: FENCE + "note-header\n" + FENCE,
       tips: [
         "Titel ändern: in den Titel im Kopf klicken, tippen, Enter. Esc bricht ab.",
-        "Farbe: über die Eigenschaft „vorlage“ und die Zuordnung im Bereich Notizen. Einzeln geht auch „color: rose“ im Block.",
+        "Farbe: im Bereich Notizen je Ordner oder je Vorlage (Eigenschaft „vorlage“). Der Ordner geht vor. Ohne beides gilt „color: rose“ im Block.",
         "Eigenschaften: status, kernaussage, bezug, quellen, teilen, date.",
         "## wird zur großen Serif-Überschrift, ### zum kleinen Etikett.",
       ],
@@ -453,7 +469,7 @@ const HOWTO = {
     },
     {
       title: "Share any text as an image",
-      text: "Works in every note, with ordinary body text too. The image takes the note’s colour, i.e. the theme of its template.",
+      text: "Works in every note, with ordinary body text too. The image takes the note’s colour, i.e. that of its folder or template.",
       code: "Select text → right-click → “Share selection as image”",
       tips: [
         "Without a selection, the paragraph at the cursor is shared (“Share paragraph as image”).",
@@ -502,7 +518,7 @@ const HOWTO = {
       code: FENCE + "note-header\n" + FENCE,
       tips: [
         "Change the title: click into the title in the header, type, Enter. Esc cancels.",
-        "Colour: via the property “template” and the assignment in the Notes section. For a single note, “color: rose” in the block works too.",
+        "Colour: per folder or per template (property “template”) in the Notes section. The folder comes first. Without either, “color: rose” in the block applies.",
         "Properties: status, summary, about, sources, share, date.",
         "## becomes a large serif heading, ### a small label.",
       ],
@@ -597,7 +613,7 @@ class NoteFooter extends MarkdownRenderChild {
     const cache = this.app.metadataCache.getFileCache(file) || {};
     const fm = cache.frontmatter || {};
     // Footer in der Farbe des Kopfs, damit das Ende der Notiz erkennbar ist
-    const th = noteTheme(this.plugin, fm, "");
+    const th = noteTheme(this.plugin, fm, "", this.sourcePath);
     const foot = el.createDiv({ cls: "note-footer" });
     foot.style.setProperty("--nf-light", "var(--nh-" + th + "-light)");
     foot.style.setProperty("--nf-dark", "var(--nh-" + th + "-dark)");

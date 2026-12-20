@@ -458,7 +458,7 @@ function quotePayload(app, file) {
 }
 function textPayload(app, file, text) {
   const fm = (file && (app.metadataCache.getFileCache(file) || {}).frontmatter) || {};
-  const theme = PLUGIN ? noteTheme(PLUGIN, fm, plain(fmGet(fm, "farbe"))) : "sand";
+  const theme = PLUGIN ? noteTheme(PLUGIN, fm, plain(fmGet(fm, "farbe")), file && file.path) : "sand";
   return { kind: "text", data: { kind: "text", quote: markdownToPlain(text), author: file ? file.basename : "", source: "", place: "", translation: "" }, theme };
 }
 

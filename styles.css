@@ -1640,3 +1640,55 @@ img.qc-media-resizing { max-width: none !important; height: auto !important; }
   .cmp-field { grid-template-columns: 1fr; gap: 4px; }
   .cmp-cols { grid-template-columns: 1fr; }
 }
+
+/* Themen Aprikose, Petrol, Indigo und Schiefer, damit sich bis zu zehn Ordner unterscheiden */
+.note-header.is-aprikose { --nh-bg: var(--nh-aprikose-light, #f1cba6); }
+body.nh-mode-dark .note-header.is-aprikose,
+body.nh-mode-auto.theme-dark .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-dark, #573823); }
+body .nh-previews .nh-force-light .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-light, #f1cba6); }
+body .nh-previews .nh-force-dark .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-dark, #573823); }
+.quote-card.is-aprikose { background: var(--nh-aprikose-light, #f1cba6); color: var(--nh-text-light, #222); }
+body.qc-mode-dark .quote-card.is-aprikose,
+body.qc-mode-auto.theme-dark .quote-card.is-aprikose { background: var(--nh-aprikose-dark, #573823); color: var(--nh-text-dark, #eceae3); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-aprikose { background: var(--nh-aprikose-light, #f1cba6); color: var(--nh-text-light, #222); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-aprikose { background: var(--nh-aprikose-dark, #573823); color: var(--nh-text-dark, #eceae3); }
+.cmp-swatch.is-aprikose { --nh-bg: var(--nh-aprikose-light, #f1cba6); }
+.theme-dark .cmp-swatch.is-aprikose { --nh-bg: var(--nh-aprikose-dark, #573823); }
+.note-header.is-teal { --nh-bg: var(--nh-teal-light, #a9d4d6); }
+body.nh-mode-dark .note-header.is-teal,
+body.nh-mode-auto.theme-dark .note-header.is-teal { --nh-bg: var(--nh-teal-dark, #16464a); }
+body .nh-previews .nh-force-light .note-header.is-teal { --nh-bg: var(--nh-teal-light, #a9d4d6); }
+body .nh-previews .nh-force-dark .note-header.is-teal { --nh-bg: var(--nh-teal-dark, #16464a); }
+.quote-card.is-teal { background: var(--nh-teal-light, #a9d4d6); color: var(--nh-text-light, #222); }
+body.qc-mode-dark .quote-card.is-teal,
+body.qc-mode-auto.theme-dark .quote-card.is-teal { background: var(--nh-teal-dark, #16464a); color: var(--nh-text-dark, #eceae3); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-teal { background: var(--nh-teal-light, #a9d4d6); color: var(--nh-text-light, #222); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-teal { background: var(--nh-teal-dark, #16464a); color: var(--nh-text-dark, #eceae3); }
+.cmp-swatch.is-teal { --nh-bg: var(--nh-teal-light, #a9d4d6); }
+.theme-dark .cmp-swatch.is-teal { --nh-bg: var(--nh-teal-dark, #16464a); }
+.note-header.is-indigo { --nh-bg: var(--nh-indigo-light, #babfe9); }
+body.nh-mode-dark .note-header.is-indigo,
+body.nh-mode-auto.theme-dark .note-header.is-indigo { --nh-bg: var(--nh-indigo-dark, #343a68); }
+body .nh-previews .nh-force-light .note-header.is-indigo { --nh-bg: var(--nh-indigo-light, #babfe9); }
+body .nh-previews .nh-force-dark .note-header.is-indigo { --nh-bg: var(--nh-indigo-dark, #343a68); }
+.quote-card.is-indigo { background: var(--nh-indigo-light, #babfe9); color: var(--nh-text-light, #222); }
+body.qc-mode-dark .quote-card.is-indigo,
+body.qc-mode-auto.theme-dark .quote-card.is-indigo { background: var(--nh-indigo-dark, #343a68); color: var(--nh-text-dark, #eceae3); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-indigo { background: var(--nh-indigo-light, #babfe9); color: var(--nh-text-light, #222); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-indigo { background: var(--nh-indigo-dark, #343a68); color: var(--nh-text-dark, #eceae3); }
+.cmp-swatch.is-indigo { --nh-bg: var(--nh-indigo-light, #babfe9); }
+.theme-dark .cmp-swatch.is-indigo { --nh-bg: var(--nh-indigo-dark, #343a68); }
+.note-header.is-schiefer { --nh-bg: var(--nh-schiefer-light, #c5cdd7); }
+body.nh-mode-dark .note-header.is-schiefer,
+body.nh-mode-auto.theme-dark .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-dark, #353f4b); }
+body .nh-previews .nh-force-light .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-light, #c5cdd7); }
+body .nh-previews .nh-force-dark .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-dark, #353f4b); }
+.quote-card.is-schiefer { background: var(--nh-schiefer-light, #c5cdd7); color: var(--nh-text-light, #222); }
+body.qc-mode-dark .quote-card.is-schiefer,
+body.qc-mode-auto.theme-dark .quote-card.is-schiefer { background: var(--nh-schiefer-dark, #353f4b); color: var(--nh-text-dark, #eceae3); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-schiefer { background: var(--nh-schiefer-light, #c5cdd7); color: var(--nh-text-light, #222); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schiefer { background: var(--nh-schiefer-dark, #353f4b); color: var(--nh-text-dark, #eceae3); }
+.cmp-swatch.is-schiefer { --nh-bg: var(--nh-schiefer-light, #c5cdd7); }
+.theme-dark .cmp-swatch.is-schiefer { --nh-bg: var(--nh-schiefer-dark, #353f4b); }
+/* Farbpunkt neben der Ordnerauswahl in den Einstellungen */
+.cmp-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--nh-bg); box-shadow: inset 0 0 0 1px var(--background-modifier-border); }

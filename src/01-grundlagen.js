@@ -46,6 +46,8 @@ const DEFAULTS = {
   noteLang: "en",
   // Cursor beim Öffnen unter den ersten Compass-Block setzen, damit die Karte statt ihres Codes erscheint
   cursorGuard: true,
+  // Eigenschaften beim Öffnen einer Notiz einklappen
+  foldProperties: false,
   setupDone: false,
   setupTemplater: null,
 };
@@ -609,13 +611,13 @@ function blockOptions(source) {
 // Das laufende Plugin, damit Karten seine Einstellungen kennen
 let PLUGIN = null;
 
-// Farbthema einer Zitatkarte: Kategorie (Unterordner von 40 Quotes) vor Standard-Thema. „custom“ = eigene Farben.
+// Farbthema einer Zitatkarte: Kategorie (Unterordner von 40 Quotes) vor Ordnerfarbe vor Standard-Thema. „custom“ = eigene Farben.
 function quoteTheme(file) {
   const s = PLUGIN ? PLUGIN.settings : DEFAULTS;
   const base = (s.quotesFolder || "40 Quotes") + "/";
   const rest = file && file.path.startsWith(base) ? file.path.slice(base.length) : "";
   const category = rest.includes("/") ? rest.split("/")[0] : "";
-  const theme = (category && (s.categoryThemes || {})[category]) || s.quoteTheme || "custom";
+  const theme = (category && (s.categoryThemes || {})[category]) || (PLUGIN && file && folderTheme(PLUGIN, file.path)) || s.quoteTheme || "custom";
   return theme === "custom" || THEMES[theme] ? theme : "custom";
 }
 
