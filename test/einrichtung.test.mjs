@@ -201,3 +201,12 @@ test("Startseite und Rotator lesen alte deutsche Blöcke wie neue englische", ()
   assert.deepEqual(rot("ordner: 40 Quotes/Quotes\nsekunden: 20\nstart: heute"), rot("folder: 40 Quotes/Quotes\nseconds: 20\nstart: today"));
   assert.deepEqual(rot("folder: 40 Quotes/Quotes\nseconds: 20\nstart: today"), ["40 Quotes/Quotes", 20, true]);
 });
+
+test("Vorlagen ohne %%-Hinweise, vorgegebene Listenanfänge bleiben", () => {
+  for (const [lang, starts] of [["de", { Journal: "## Dankbar für\n- \n- \n- \n", Recipe: "## Zutaten\n- \n\n## Zubereitung\n1. \n", Project: "## Nächste Schritte\n- [ ] \n", Article: "## Kernpunkte\n- \n" }],
+    ["en", { Journal: "## Grateful for\n- \n- \n- \n", Recipe: "## Ingredients\n- \n\n## Method\n1. \n", Project: "## Next steps\n- [ ] \n", Article: "## Key points\n- \n" }]]) {
+    const p = lib.setupPlan({ lang, topics: ALL, today: "2026-11-11" });
+    for (const f of p.files) assert.ok(!f.content.includes("%%") && !/undefined|null/.test(f.kind === "template" ? f.content : ""), lang + " " + f.path);
+    for (const [n, text] of Object.entries(starts)) assert.ok(p.files.find((f) => f.path.endsWith(n + " Template.md")).content.includes(text), lang + " " + n);
+  }
+});

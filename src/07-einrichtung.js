@@ -58,30 +58,31 @@ const SETUP_PLUGINS = [
     with: ["Einmalig für den Umzug. Danach kannst du es wieder ausschalten.", "Only needed for the move. You can switch it off afterwards."] },
 ];
 
-// Vorlagen: Eigenschaften [Name, Art, Vorgabe] mit deutschen Namen, Abschnitte [Deutsch, Englisch, Hinweis DE, Hinweis EN]
+// Vorlagen: Eigenschaften [Name, Art, Vorgabe] mit deutschen Namen, Abschnitte [Deutsch, Englisch, Anfang].
+// Keine %%-Hinweise: In der Live-Vorschau stehen sie sichtbar im Text.
 const SETUP_TEMPLATES = {
   Note: { type: "note", tag: "notes", props: [["kernaussage"], ["date", "date"], ["quellen", "list"], ["related", "list"]],
-    sections: [["Gedanken", "Thoughts", "Was ist die Idee? Ein paar Sätze reichen.", "What is the idea? A few sentences are enough."], ["Zusammenhänge", "Connections", "Woran erinnert dich das? Verlinke mit [[ ]].", "What does it remind you of? Link with [[ ]]."], ["Anwenden", "Apply"]] },
+    sections: [["Gedanken", "Thoughts"], ["Zusammenhänge", "Connections"], ["Anwenden", "Apply"]] },
   Journal: { type: "journal", tag: "journal", dayQuote: true, props: [["kernaussage"], ["date", "date"], ["mood"], ["related", "list"]],
-    sections: [["Heute", "Today", "Was ist passiert? Zwei, drei Sätze reichen.", "What happened? Two or three sentences are enough."], ["Gedanken", "Thoughts"], ["Dankbar für", "Grateful for", null, null, "- \n- \n- "]] },
+    sections: [["Heute", "Today"], ["Gedanken", "Thoughts"], ["Dankbar für", "Grateful for", "- \n- \n- "]] },
   Person: { type: "person", tag: "people", props: [["kernaussage"], ["relation"], ["birthday"], ["related", "list"]],
-    sections: [["Was uns verbindet", "What connects us"], ["Merken", "Remember", "Geschenkideen, Lieblingsessen, wichtige Termine.", "Gift ideas, favourite food, important dates."]] },
+    sections: [["Was uns verbindet", "What connects us"], ["Merken", "Remember"]] },
   Story: { type: "story", tag: "stories", props: [["kernaussage"], ["kind"], ["date", "date"], ["place"], ["people", "list"], ["related", "list"]],
     sections: [["Was ist passiert?", "What happened?"], ["Warum ich sie nicht vergessen will", "Why I want to remember it"]] },
   Recipe: { type: "recipe", tag: "recipes", props: [["kernaussage"], ["from"], ["servings"], ["time"], ["quellen", "list"]],
-    sections: [["Zutaten", "Ingredients", null, null, "- "], ["Zubereitung", "Method", null, null, "1. "], ["Die Geschichte dazu", "The story behind it"]] },
+    sections: [["Zutaten", "Ingredients", "- "], ["Zubereitung", "Method", "1. "], ["Die Geschichte dazu", "The story behind it"]] },
   Project: { type: "project", tag: "projects", props: [["status", "text", ["Idee", "Idea"]], ["kernaussage"], ["start", "date"], ["ende"], ["related", "list"]],
-    sections: [["Ziel", "Goal", "Woran merkst du, dass es fertig ist?", "How will you know it is done?"], ["Nächste Schritte", "Next steps", null, null, "- [ ] "], ["Notizen", "Notes"]] },
+    sections: [["Ziel", "Goal"], ["Nächste Schritte", "Next steps", "- [ ] "], ["Notizen", "Notes"]] },
   Quote: { type: "quote", tag: "quotes", quote: true, props: [["art", "text", ["Aussage", "Statement"]], ["author"], ["source"], ["stelle"], ["link"], ["thema", "list"], ["übersetzung"], ["teilen", "bool"], ["date", "date"], ["related", "list"]],
     sections: [["Was es für mich bedeutet", "What it means to me"]] },
   Book: { type: ["Buch", "Book"], tag: "books", props: [["author"], ["bewertung"], ["link"], ["notiz"], ["kernaussage"]],
-    sections: [["Worum es geht", "What it is about"], ["Gedanken", "Thoughts"], ["Zitate", "Quotes", "Satz markieren, Rechtsklick, „Als Zitat speichern“. Das Zitat verweist dann auf dieses Buch.", "Select a sentence, right-click, “Save as quote”. The quote then links back to this book."]] },
+    sections: [["Worum es geht", "What it is about"], ["Gedanken", "Thoughts"], ["Zitate", "Quotes"]] },
   Movie: { type: ["Film", "Movie"], tag: "movies", props: [["bewertung"], ["plattform"], ["link"], ["notiz"]],
     sections: [["Worum es geht", "What it is about"], ["Eindruck", "Impression"]] },
   Podcast: { type: ["Podcast", "Podcast"], tag: "podcasts", props: [["author"], ["bewertung"], ["link"], ["notiz"]],
     sections: [["Folge", "Episode"], ["Gedanken", "Thoughts"]] },
   Article: { type: ["Artikel", "Article"], tag: "articles", props: [["author"], ["source"], ["link"], ["date", "date"], ["notiz"]],
-    sections: [["Kernpunkte", "Key points", null, null, "- "], ["Gedanken", "Thoughts"]] },
+    sections: [["Kernpunkte", "Key points", "- "], ["Gedanken", "Thoughts"]] },
   Write: { type: "write", tag: "write", props: [["status", "text", ["Idee", "Idea"]], ["kernaussage"], ["bezug", "list"], ["quellen", "list"], ["teilen", "bool"], ["date", "date"]],
     sections: [["Text", "Text"]] },
 };
@@ -116,11 +117,9 @@ function setupTemplate(lang, name, opts = {}) {
   fm.push("tags:", "  - " + T.tag);
   let body = T.quote ? "```quote-card\n```\n" : "```note-header\n```\n";
   if (T.dayQuote) body += "\n```quote-card\ntoday: " + (opts.quotes || "40 Quotes") + "\n```\n";
-  for (const s of T.sections) {
-    body += "\n## " + s[L] + "\n";
-    if (s[2 + L]) body += "%% " + s[2 + L] + " %%\n";
-    body += (s[4] ? s[4] + "\n" : "\n") + "\n";
-  }
+  // Unter leeren Überschriften zwei Leerzeilen: eine zum Schreiben, eine als Abstand
+  body += "\n";
+  for (const s of T.sections) body += "## " + s[L] + "\n" + (s[2] || "") + "\n\n";
   if (!T.quote) body += "```note-footer\n```\n";
   return "---\n" + fm.join("\n") + "\n---\n" + body;
 }
