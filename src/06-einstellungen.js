@@ -3,6 +3,7 @@ const SETTINGS_TEXT = {
   de: {
     language: "Sprache / Language",
     languageDesc: "Für Einstellungen, Dialoge, Menüs und Hinweise. Befehlsnamen wechseln nach einem Neustart von Obsidian.",
+    cursorGuard: "Karten beim Öffnen zeigen", cursorGuardDesc: "Obsidian setzt den Cursor beim Öffnen oft in den ersten Block und zeigt dann Code statt der Karte. Compass rückt ihn in die Zeile darunter. Zum Bearbeiten einfach in den Block klicken.",
     noteLang: "Eigenschaften in Notizen", noteLangDesc: "Namen, die Compass für neue Eigenschaften verwendet, z. B. summary oder kernaussage. Vorhandene behalten ihren Namen, Compass liest beide.",
     tabsAria: "Einstellungen für", tabs: { quotes: "Quotes", notes: "Notizen", howto: "How To" },
     setup: "Einrichtung / Setup", setupDesc: "Legt Ordner, Vorlagen, Listen, Startseite und 100 Startzitate an, auf Deutsch oder Englisch. Vorhandenes wird nie überschrieben.",
@@ -65,6 +66,7 @@ const SETTINGS_TEXT = {
   en: {
     language: "Language / Sprache",
     languageDesc: "For settings, dialogs, menus and notices. Command names change after restarting Obsidian.",
+    cursorGuard: "Show cards when opening", cursorGuardDesc: "Obsidian often places the cursor in the first block when a note opens, which shows code instead of the card. Compass moves it to the line below. To edit, just click into the block.",
     noteLang: "Properties in notes", noteLangDesc: "Names Compass uses for new properties, e.g. summary or kernaussage. Existing ones keep their names; Compass reads both.",
     tabsAria: "Settings for", tabs: { quotes: "Quotes", notes: "Notes", howto: "How To" },
     setup: "Setup", setupDesc: "Creates folders, templates, lists, a home page and 100 starter quotes, in English or German. Nothing that already exists is ever overwritten.",
@@ -154,6 +156,11 @@ class QuoteCardSettings extends PluginSettingTab {
           this.plugin.settings.noteLang = v === "de" ? "de" : "en";
           await this.plugin.saveSettings();
         }));
+    new Setting(containerEl).setName(T.cursorGuard).setDesc(T.cursorGuardDesc)
+      .addToggle((t) => t.setValue(this.plugin.settings.cursorGuard !== false).onChange(async (v) => {
+        this.plugin.settings.cursorGuard = v;
+        await this.plugin.saveSettings();
+      }));
     // Version, damit man auf jedem Gerät sieht, welche Fassung geladen ist (z. B. iPhone nach iCloud-Abgleich)
     containerEl.createEl("p", { cls: "setting-item-description qc-version", text: "Compass " + ((this.plugin.manifest && this.plugin.manifest.version) || "") });
     const tabs = containerEl.createDiv({ cls: "qc-settings-tabs", attr: { role: "group", "aria-label": T.tabsAria } });
@@ -387,7 +394,7 @@ class QuoteCardSettings extends PluginSettingTab {
         // Nur das Aussehen zurücksetzen. Sprache, Ordner, Vorlage und Einrichtung bleiben, sonst zeigten Kacheln und Listen ins Leere.
         const s = this.plugin.settings;
         const keep = {};
-        for (const k of ["lang", "noteLang", "quotesFolder", "mediaFolder", "quoteTemplate", "shareFolder", "shareSignature", "setupDone", "setupTemplater"]) keep[k] = s[k];
+        for (const k of ["lang", "noteLang", "cursorGuard", "quotesFolder", "mediaFolder", "quoteTemplate", "shareFolder", "shareSignature", "setupDone", "setupTemplater"]) keep[k] = s[k];
         this.plugin.settings = { ...DEFAULTS, ...keep, categoryThemes: {}, notes: s.notes };
         await this.plugin.saveSettings();
         this.display();

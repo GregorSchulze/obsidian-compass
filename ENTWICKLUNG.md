@@ -15,6 +15,7 @@ Dieses Repository ist die Quelle. Im Vault liegt nur das gebaute Plugin unter `.
 | `src/05-notizen.js` | `note-header`, Farbthemen, How To, `note-footer` |
 | `src/06-einstellungen.js` | Einstellungsreiter mit Sprachwahl Deutsch/Englisch |
 | `src/07-bestand.js` | In einen vorhandenen Vault einbauen: Vault lesen, Ordner vorschlagen, Plan, Ausführen, Fenster (DE/EN) |
+| `src/07-cursor.js` | Cursor beim Öffnen aus Compass-Blöcken rücken, damit die Karte statt ihres Codes erscheint |
 | `src/07-einrichtung.js` | Einrichtung für Einsteiger: Ordner, Vorlagen, Listen, Startseite, Plugin-Empfehlungen (DE/EN) |
 | `src/07-einrichtung-zitate.js` | 100 Startzitate, ohne Autor oder gemeinfrei, jeweils deutsch und englisch |
 | `src/07-medien.js` | Bilder und Videos anordnen: Leiste und Stichwort im Link |

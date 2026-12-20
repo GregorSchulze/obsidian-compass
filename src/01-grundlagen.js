@@ -44,6 +44,8 @@ const DEFAULTS = {
   // Sprache der Oberfläche und Sprache der Notizen (Namen neuer Eigenschaften) sind getrennt. Standard ist Englisch.
   lang: "en",
   noteLang: "en",
+  // Cursor beim Öffnen unter den ersten Compass-Block setzen, damit die Karte statt ihres Codes erscheint
+  cursorGuard: true,
   setupDone: false,
   setupTemplater: null,
 };

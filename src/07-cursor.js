@@ -1,0 +1,85 @@
+// ---------- Cursor beim Öffnen ----------
+// Obsidian setzt den Cursor beim Öffnen in die erste Zeile nach den Eigenschaften. Steht dort ein Compass-Block,
+// zeigt die Live-Vorschau seinen Code statt der Karte. Auch Plugins, die sich die letzte Stelle merken, setzen ihn
+// dorthin zurück. Der Wächter rückt den Cursor dann in die Zeile unter dem Block, aber nur direkt nach dem Öffnen:
+// Sobald du klickst oder tippst, greift er nicht mehr ein, damit der Block bearbeitbar bleibt.
+const COMPASS_BLOCKS = ["quote-card", "quote-rotator", "home-dashboard", "note-header", "note-footer"];
+// Mehrmals prüfen (ms): Inhalt, gemerkte Cursor-Stellen und Vorlagen kommen kurz nach dem Öffnen
+const CURSOR_CHECKS = [0, 40, 130, 220, 350, 600];
+
+// Zeile, in die der Cursor ausweicht, oder -1, wenn er bleiben kann oder es keine freie Zeile gibt
+function cursorEscape(lines, line) {
+  let start = 0;
+  if (/^---\s*$/.test(lines[0] || "")) {
+    const end = lines.findIndex((l, i) => i > 0 && /^---\s*$/.test(l));
+    if (end > 0) start = end + 1;
+  }
+  // In den Eigenschaften zählt die erste Zeile danach: Sie sind ausgeblendet oder eigene Felder
+  const at = Math.max(line, start);
+  const inside = new Array(lines.length).fill(false);
+  let fence = null;
+  for (let i = start; i < lines.length; i++) {
+    const m = lines[i].match(/^\s{0,3}(`{3,}|~{3,})\s*(\S*)/);
+    if (!fence) {
+      if (m) fence = { mark: m[1], ours: COMPASS_BLOCKS.includes(m[2]) };
+      if (fence) inside[i] = fence.ours;
+      continue;
+    }
+    inside[i] = fence.ours;
+    if (m && !m[2] && m[1][0] === fence.mark[0] && m[1].length >= fence.mark.length) fence = null;
+  }
+  if (!inside[at]) return -1;
+  for (let i = at + 1; i < lines.length; i++) if (!inside[i]) return i;
+  for (let i = at - 1; i >= start; i--) if (!inside[i]) return i;
+  return -1;
+}
+
+class CursorGuard {
+  constructor(plugin) {
+    this.plugin = plugin;
+    this.app = plugin.app;
+    this.seen = new WeakMap();
+    this.timers = [];
+  }
+
+  load() {
+    const ws = this.app.workspace;
+    this.plugin.registerEvent(ws.on("file-open", () => this.opened(false)));
+    // Templater meldet, wenn eine neue Notiz ihre Vorlage bekommen hat
+    this.plugin.registerEvent(ws.on("templater:new-note-from-template", () => this.opened(true)));
+    ws.onLayoutReady(() => this.opened(false));
+    this.plugin.onEachWindow((doc) => {
+      for (const type of ["pointerdown", "keydown"]) this.plugin.registerDomEvent(doc, type, () => this.stop(), { capture: true });
+    });
+  }
+
+  stop() {
+    for (const t of this.timers) window.clearTimeout(t);
+    this.timers = [];
+  }
+
+  // Je Tab und Notiz nur einmal: Beim Wechsel zwischen offenen Tabs bleibt der Cursor, wo er war
+  opened(force) {
+    this.stop();
+    if (this.plugin.settings.cursorGuard === false) return;
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view || !view.file || !view.leaf) return;
+    const path = view.file.path;
+    if (!force && this.seen.get(view.leaf) === path) return;
+    this.seen.set(view.leaf, path);
+    this.timers = CURSOR_CHECKS.map((ms) => window.setTimeout(() => this.check(view, path), ms));
+  }
+
+  check(view, path) {
+    if (!view.file || view.file.path !== path || view.getMode() !== "source") return;
+    if ((view.getState() || {}).source === true) return; // Quelltextmodus: dort ist Code gewollt
+    const editor = view.editor;
+    const lines = editor.getValue().split("\n");
+    const to = cursorEscape(lines, editor.getCursor("head").line);
+    if (to < 0 || cursorEscape(lines, editor.getCursor("anchor").line) !== to) return;
+    // Ohne Scrollen, damit die Notiz oben stehen bleibt; setCursor würde die Zeile ins Bild holen
+    const pos = { line: to, ch: 0 };
+    if (editor.cm && typeof editor.cm.dispatch === "function") editor.cm.dispatch({ selection: { anchor: editor.posToOffset(pos) } });
+    else editor.setCursor(pos);
+  }
+}

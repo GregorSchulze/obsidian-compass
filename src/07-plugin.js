@@ -158,6 +158,8 @@ module.exports = class QuoteCardPlugin extends Plugin {
       this.app.workspace.onLayoutReady(() => this.app.workspace.iterateAllLeaves(addAction));
       this.registerEvent(this.app.workspace.on("active-leaf-change", addAction));
     }
+    // Beim Öffnen die Karte zeigen, nicht ihren Code
+    new CursorGuard(this).load();
     // Bilder und Videos anordnen (Leiste über dem Embed in der Live-Vorschau)
     this.media = new MediaBar(this);
     this.onEachWindow((doc) => this.media.load(doc));
