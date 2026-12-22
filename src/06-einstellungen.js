@@ -5,9 +5,8 @@ const SETTINGS_TEXT = {
     languageDesc: "Für Einstellungen, Dialoge, Menüs und Hinweise. Befehlsnamen wechseln nach einem Neustart von Obsidian.",
     cursorGuard: "Karten beim Öffnen zeigen", cursorGuardDesc: "Obsidian setzt den Cursor beim Öffnen oft in den ersten Block und zeigt dann Code statt der Karte. Compass rückt ihn in die Zeile darunter. Zum Bearbeiten einfach in den Block klicken.",
     foldProperties: "Eigenschaften eingeklappt öffnen", foldPropertiesDesc: "Klappt die Eigenschaften beim Öffnen jeder Notiz ein. Ein Klick auf „Eigenschaften“ zeigt sie.",
-    folders: "Farbe pro Ordner", foldersDesc: "Das Design bleibt gleich, jeder Ordner bekommt seine Farbe. Sie gilt für alle Notizen und Zitatkarten darin, auch in Unterordnern, und geht vor Vorlage und Standard-Thema.",
+    folders: "Farbe pro Ordner", foldersDesc: "Das Design bleibt gleich, jeder Ordner bekommt seine Farbe. Sie gilt für Köpfe und Footer aller Notizen darin, auch in Unterordnern, und geht vor Vorlage und Standard-Thema. Zitatkarten folgen dem Thema im Reiter Zitate.",
     folderNone: "Keine eigene Farbe", allFolders: "Alle Ordnerfarben aufheben", allFoldersDesc: "Danach gelten wieder Vorlage und Standard-Thema.",
-    folderExceptions: (list) => " Vorrang haben die Ordnerfarben: " + list + ". Diese änderst du bei „Farbe pro Ordner“ im Reiter Notizen.",
     noteLang: "Eigenschaften in Notizen", noteLangDesc: "Namen, die Compass für neue Eigenschaften verwendet, z. B. summary oder kernaussage. Vorhandene behalten ihren Namen, Compass liest beide.",
     tabsAria: "Einstellungen für", tabs: { quotes: "Quotes", notes: "Notizen", howto: "How To" },
     setup: "Einrichtung / Setup", setupDesc: "Legt Ordner, Vorlagen, Listen, Startseite und 100 Startzitate an, auf Deutsch oder Englisch. Vorhandenes wird nie überschrieben.",
@@ -20,7 +19,7 @@ const SETTINGS_TEXT = {
     contrast: (r) => "Kontrast " + r + " : 1 – ", good7: "sehr gut lesbar.", good45: "gut lesbar.", weak: "zu schwach, Farben anpassen.",
     custom: "Eigene Farben", colorTheme: "Farbthema", defaultTheme: "Standard-Thema", mode: "Modus",
     quoteExceptions: (list) => " Ausnahmen, weil ihre Kategorie ein eigenes Thema hat: " + list + ". Diese änderst du unten bei „Kategorien“.",
-    quoteThemeDesc: "Gilt für alle Zitatkarten, auch für bestehende und rotierende. Die Themen sind dieselben wie bei den Notizen, ihre Farben stellst du dort ein.",
+    quoteThemeDesc: "Gilt für alle Zitatkarten in jedem Ordner, auch für bestehende und rotierende. Haben Kategorien eine eigene Farbe, wählst du beim Wechsel aus, welche mitgehen. Die Themen sind dieselben wie bei den Notizen, ihre Farben stellst du dort ein.",
     quoteModeDesc: "Automatisch folgt dem hellen oder dunklen Design von Obsidian. Steht Obsidian auf „An System anpassen“, wechselt die Karte mit deinen Systemeinstellungen.",
     categories: "Kategorien", quotesFolder: "Zitate-Ordner", quotesFolderDesc: "Jeder Unterordner ist eine Kategorie und kann ein eigenes Farbthema bekommen.",
     standard: (name) => "Standard (" + name + ")", allCategories: "Alle Kategorien auf Standard-Thema",
@@ -45,7 +44,10 @@ const SETTINGS_TEXT = {
     sample: { area: "Write · Gedanken", status: "Entwurf", title: "Designsysteme als Sprache", meta: "8. Nov. 2026 · Teilen ✓" },
     contrastAll: (list) => "Kontrast hell / dunkel – " + list + ". Unter 4,5 : 1 (⚠) ist die Schrift schwer lesbar.",
     noteExceptions: (list) => " Ausnahmen, weil ihre Vorlage ein eigenes Thema hat: " + list + ". Diese änderst du unten bei „Vorlagen“.",
-    noteThemeDesc: "Gilt für alle Köpfe in deinen Notizen, auch für bestehende.",
+    noteThemeDesc: "Gilt für alle Köpfe in deinen Notizen, auch für bestehende. Haben Ordner oder Vorlagen eine eigene Farbe, wählst du beim Wechsel aus, welche mitgehen.",
+    themeChange: (name) => "Neues Thema: " + name, themeChangeDesc: "Diese haben eine eigene Farbe. Angehakte bekommen das neue Thema, die anderen behalten ihre Farbe.",
+    themeGroups: { folders: "Ordner", templates: "Vorlagen", categories: "Kategorien" }, now: (name) => "Jetzt: " + name,
+    pickAll: "Alle", pickNone: "Keine", apply: "Übernehmen", cancel: "Abbrechen",
     noteModeDesc: "Automatisch folgt dem hellen oder dunklen Design von Obsidian. Steht Obsidian auf „An System anpassen“, wechselt der Kopf mit deinen Systemeinstellungen.",
     templates: "Vorlagen", templateFolder: "Vorlagen-Ordner", templateFolderDesc: "Hier liegen deine Vorlagen. Jede Vorlage kann ein eigenes Farbthema bekommen.",
     templatesInfo: "Eine Änderung wirkt sofort auf alle Notizen dieser Vorlage, auch auf bestehende. Die Notiz erkennt ihre Vorlage an der Eigenschaft „vorlage“, z. B. vorlage: Write.",
@@ -72,9 +74,8 @@ const SETTINGS_TEXT = {
     languageDesc: "For settings, dialogs, menus and notices. Command names change after restarting Obsidian.",
     cursorGuard: "Show cards when opening", cursorGuardDesc: "Obsidian often places the cursor in the first block when a note opens, which shows code instead of the card. Compass moves it to the line below. To edit, just click into the block.",
     foldProperties: "Open notes with properties folded", foldPropertiesDesc: "Folds the properties whenever you open a note. Click “Properties” to show them.",
-    folders: "Colour per folder", foldersDesc: "The design stays the same, each folder gets its own colour. It applies to all notes and quote cards inside, including subfolders, and comes before template and default theme.",
+    folders: "Colour per folder", foldersDesc: "The design stays the same, each folder gets its own colour. It applies to the headers and footers of all notes inside, including subfolders, and comes before template and default theme. Quote cards follow the theme in the Quotes tab.",
     folderNone: "No colour of its own", allFolders: "Remove all folder colours", allFoldersDesc: "Template and default theme apply again afterwards.",
-    folderExceptions: (list) => " Folder colours come first: " + list + ". Change these under “Colour per folder” in the Notes tab.",
     noteLang: "Properties in notes", noteLangDesc: "Names Compass uses for new properties, e.g. summary or kernaussage. Existing ones keep their names; Compass reads both.",
     tabsAria: "Settings for", tabs: { quotes: "Quotes", notes: "Notes", howto: "How To" },
     setup: "Setup", setupDesc: "Creates folders, templates, lists, a home page and 100 starter quotes, in English or German. Nothing that already exists is ever overwritten.",
@@ -87,7 +88,7 @@ const SETTINGS_TEXT = {
     contrast: (r) => "Contrast " + r + " : 1 – ", good7: "very easy to read.", good45: "easy to read.", weak: "too weak, adjust the colours.",
     custom: "Custom colours", colorTheme: "Colour theme", defaultTheme: "Default theme", mode: "Mode",
     quoteExceptions: (list) => " Exceptions, because their category has its own theme: " + list + ". Change these below under “Categories”.",
-    quoteThemeDesc: "Applies to all quote cards, including existing and rotating ones. The themes are the same as for notes; you set their colours there.",
+    quoteThemeDesc: "Applies to all quote cards in every folder, including existing and rotating ones. If categories have a colour of their own, you choose which ones follow when you switch. The themes are the same as for notes; you set their colours there.",
     quoteModeDesc: "Automatic follows Obsidian’s light or dark theme. If Obsidian is set to “Adapt to system”, the card switches with your system settings.",
     categories: "Categories", quotesFolder: "Quotes folder", quotesFolderDesc: "Every subfolder is a category and can get its own colour theme.",
     standard: (name) => "Default (" + name + ")", allCategories: "All categories to the default theme",
@@ -112,7 +113,10 @@ const SETTINGS_TEXT = {
     sample: { area: "Write · Thoughts", status: "Draft", title: "Design systems as a language", meta: "8 Nov 2026 · Share ✓" },
     contrastAll: (list) => "Contrast light / dark – " + list + ". Below 4.5 : 1 (⚠) the text is hard to read.",
     noteExceptions: (list) => " Exceptions, because their template has its own theme: " + list + ". Change these below under “Templates”.",
-    noteThemeDesc: "Applies to all headers in your notes, including existing ones.",
+    noteThemeDesc: "Applies to all headers in your notes, including existing ones. If folders or templates have a colour of their own, you choose which ones follow when you switch.",
+    themeChange: (name) => "New theme: " + name, themeChangeDesc: "These have a colour of their own. Ticked ones take the new theme, the others keep their colour.",
+    themeGroups: { folders: "Folders", templates: "Templates", categories: "Categories" }, now: (name) => "Now: " + name,
+    pickAll: "All", pickNone: "None", apply: "Apply", cancel: "Cancel",
     noteModeDesc: "Automatic follows Obsidian’s light or dark theme. If Obsidian is set to “Adapt to system”, the header switches with your system settings.",
     templates: "Templates", templateFolder: "Templates folder", templateFolderDesc: "Your templates live here. Every template can get its own colour theme.",
     templatesInfo: "A change applies at once to all notes from this template, including existing ones. A note knows its template from the property “template”, e.g. template: Write.",
@@ -139,6 +143,85 @@ const settingsText = () => SETTINGS_TEXT[uiLang()];
 // Sprachen zur Auswahl, jeweils in der eigenen Sprache benannt
 const LANGUAGES = { en: "English", de: "Deutsch" };
 
+// Was beim Wechsel des Standard-Themas eine eigene Farbe hat: Ordner und Vorlagen (Notizen) bzw. Kategorien (Zitate)
+function themeOverrides(settings, kind) {
+  const n = settings.notes;
+  const valid = (v) => Object.hasOwn(THEMES, v) || (kind === "quotes" && v === "custom");
+  const groups = kind === "quotes"
+    ? [["categories", settings.categoryThemes || {}]]
+    : [["folders", n.folderThemes || {}], ["templates", n.templateThemes || {}]];
+  return groups.map(([group, map]) => ({
+    group,
+    items: Object.keys(map).filter((k) => valid(map[k])).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      .map((key) => ({ key, theme: map[key] })),
+  })).filter((g) => g.items.length);
+}
+
+// Neues Standard-Thema setzen; die ausgewählten Ordner, Vorlagen oder Kategorien verlieren ihre eigene Farbe und folgen ihm
+function applyThemeChange(settings, kind, theme, chosen) {
+  const drop = (map, keys) => { for (const k of keys || []) delete map[k]; };
+  if (kind === "quotes") {
+    settings.quoteTheme = theme;
+    drop(settings.categoryThemes, chosen.categories);
+  } else {
+    settings.notes.defaultTheme = theme;
+    drop(settings.notes.folderThemes, chosen.folders);
+    drop(settings.notes.templateThemes, chosen.templates);
+  }
+}
+
+// Auswahl beim Theme-Wechsel: alles angehakt, je Gruppe „Alle“ und „Keine“
+class ThemeChangeModal extends Modal {
+  constructor(app, opts) {
+    super(app);
+    this.opts = opts;
+    this.applied = false;
+  }
+
+  onOpen() {
+    const T = settingsText();
+    const { theme, nameOf, groups } = this.opts;
+    this.modalEl.addClass("cmp-theme-modal");
+    this.setTitle(T.themeChange(nameOf(theme)));
+    this.contentEl.createEl("p", { cls: "setting-item-description", text: T.themeChangeDesc });
+    const chosen = {};
+    for (const g of groups) {
+      const picked = new Set(g.items.map((i) => i.key));
+      chosen[g.group] = picked;
+      const boxes = [];
+      const setAll = (on) => { for (const [cb, key] of boxes) { cb.checked = on; if (on) picked.add(key); else picked.delete(key); } };
+      new Setting(this.contentEl).setName(T.themeGroups[g.group]).setHeading()
+        .addButton((b) => b.setButtonText(T.pickAll).onClick(() => setAll(true)))
+        .addButton((b) => b.setButtonText(T.pickNone).onClick(() => setAll(false)));
+      const list = this.contentEl.createDiv({ cls: "cmp-pick cmp-theme-pick" });
+      for (const item of g.items) {
+        const l = list.createEl("label", { attr: { title: T.now(nameOf(item.theme)) } });
+        const cb = l.createEl("input", { attr: { type: "checkbox" } });
+        cb.checked = true;
+        cb.addEventListener("change", () => { if (cb.checked) picked.add(item.key); else picked.delete(item.key); });
+        boxes.push([cb, item.key]);
+        l.createSpan({ cls: "cmp-swatch cmp-dot is-" + item.theme, attr: { "aria-hidden": "true" } });
+        l.createSpan({ text: item.key });
+        l.createEl("small", { text: nameOf(item.theme) });
+      }
+    }
+    new Setting(this.contentEl)
+      .addButton((b) => b.setButtonText(T.cancel).onClick(() => this.close()))
+      .addButton((b) => b.setButtonText(T.apply).setCta().onClick(() => {
+        this.applied = true;
+        this.close();
+        const out = {};
+        for (const [k, v] of Object.entries(chosen)) out[k] = [...v];
+        void this.opts.onApply(out);
+      }));
+  }
+
+  onClose() {
+    this.contentEl.empty();
+    if (!this.applied) this.opts.onCancel();
+  }
+}
+
 class QuoteCardSettings extends PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
@@ -149,6 +232,13 @@ class QuoteCardSettings extends PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
+    // Neuere Obsidian-Versionen zeigen die Einstellungen in einem eigenen Fenster; dort fehlen sonst die Farben der Themen
+    const doc = containerEl.ownerDocument;
+    if (doc && !this.plugin.docs.has(doc)) {
+      this.plugin.docs.add(doc);
+      this.ownDoc = doc;
+      this.plugin.applyStyles();
+    }
     const T = settingsText();
     // Sprache der Oberfläche; nur „de“ oder „en“ wird gespeichert
     new Setting(containerEl).setName(T.language).setDesc(T.languageDesc)
@@ -235,6 +325,21 @@ class QuoteCardSettings extends PluginSettingTab {
     };
   }
 
+  hide() {
+    if (this.ownDoc) this.plugin.docs.delete(this.ownDoc);
+    this.ownDoc = null;
+  }
+
+  // Neues Standard-Thema für Zitate oder Notizen. Haben Ordner, Vorlagen oder Kategorien eine eigene Farbe,
+  // wählst du aus, welche das neue Thema bekommen. Abbrechen lässt alles, wie es war.
+  changeTheme(kind, theme, nameOf) {
+    const s = this.plugin.settings;
+    const commit = async (chosen) => { applyThemeChange(s, kind, theme, chosen); await this.plugin.saveSettings(); this.display(); };
+    const groups = themeOverrides(s, kind);
+    if (!groups.length) { void commit({}); return; }
+    new ThemeChangeModal(this.app, { theme, nameOf, groups, onApply: commit, onCancel: () => this.display() }).open();
+  }
+
   displayQuotes(containerEl) {
     const s = this.plugin.settings;
     const T = settingsText();
@@ -276,12 +381,10 @@ class QuoteCardSettings extends PluginSettingTab {
     new Setting(containerEl).setName(T.colorTheme).setHeading();
     const mapped = Object.entries(s.categoryThemes).filter(([, v]) => themeOptions[v]);
     const exceptions = mapped.length ? T.quoteExceptions(mapped.map(([k, v]) => k + " → " + themeName(v)).join(", ")) : "";
-    const quoteFolderTheme = folderTheme(this.plugin, s.quotesFolder + "/");
-    const byFolder = quoteFolderTheme ? T.folderExceptions(s.quotesFolder.split("/")[0] + " → " + themeName(quoteFolderTheme)) : "";
     new Setting(containerEl).setName(T.defaultTheme)
-      .setDesc(T.quoteThemeDesc + exceptions + byFolder)
+      .setDesc(T.quoteThemeDesc + exceptions)
       .addDropdown((d) => d.addOptions(themeOptions).setValue(s.quoteTheme)
-        .onChange(async (v) => { s.quoteTheme = v; await save(); this.display(); }));
+        .onChange((v) => this.changeTheme("quotes", v, themeName)));
     new Setting(containerEl).setName(T.mode)
       .setDesc(T.quoteModeDesc)
       .addDropdown((d) => d.addOptions(baseText().modes).setValue(s.mode).onChange(async (v) => { s.mode = v; await save(); }));
@@ -297,7 +400,7 @@ class QuoteCardSettings extends PluginSettingTab {
       .sort((a, b) => a.localeCompare(b, uiLang()));
     for (const cat of categories) {
       new Setting(containerEl).setName(cat)
-        .addDropdown((d) => d.addOptions(Object.assign({ "": T.standard(themeName(quoteFolderTheme || s.quoteTheme)) }, themeOptions))
+        .addDropdown((d) => d.addOptions(Object.assign({ "": T.standard(themeName(s.quoteTheme)) }, themeOptions))
           .setValue(s.categoryThemes[cat] || "")
           .onChange(async (v) => {
             if (v) s.categoryThemes[cat] = v;
@@ -453,7 +556,7 @@ class QuoteCardSettings extends PluginSettingTab {
     new Setting(containerEl).setName(T.defaultTheme)
       .setDesc(T.noteThemeDesc + exceptions)
       .addDropdown((d) => d.addOptions(themeOptions).setValue(s.defaultTheme)
-        .onChange(async (v) => { s.defaultTheme = v; await save(); this.display(); }));
+        .onChange((v) => this.changeTheme("notes", v, themeLabel)));
     new Setting(containerEl).setName(T.mode)
       .setDesc(T.noteModeDesc)
       .addDropdown((d) => d.addOptions(baseText().modes).setValue(s.mode).onChange(async (v) => { s.mode = v; await save(); }));

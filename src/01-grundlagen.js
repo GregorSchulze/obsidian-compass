@@ -5,7 +5,7 @@
 // Alles wird als Text gesetzt, nie als HTML. Links nur mit http oder https.
 // Außerdem: ```note-header``` für einen farbigen Kopf in normalen Notizen.
 // Aussehen in Einstellungen → Compass, getrennt nach Quotes und Notizen, gespeichert als CSS-Variablen.
-const { Plugin, MarkdownRenderChild, PluginSettingTab, Setting, setIcon, Notice, Modal, MarkdownView, Platform, normalizePath } = require("obsidian");
+const { Plugin, MarkdownRenderChild, PluginSettingTab, Setting, setIcon, Notice, Modal, MarkdownView, Platform, normalizePath, Scope } = require("obsidian");
 
 const DEFAULTS = {
   mode: "auto",
@@ -611,13 +611,14 @@ function blockOptions(source) {
 // Das laufende Plugin, damit Karten seine Einstellungen kennen
 let PLUGIN = null;
 
-// Farbthema einer Zitatkarte: Kategorie (Unterordner von 40 Quotes) vor Ordnerfarbe vor Standard-Thema. „custom“ = eigene Farben.
+// Farbthema einer Zitatkarte: Kategorie (Unterordner von 40 Quotes) vor dem Thema aus dem Reiter Zitate. „custom“ = eigene Farben.
+// Ordnerfarben gelten nur für Köpfe und Footer, sonst änderte ein neues Zitat-Thema die vorhandenen Karten nicht.
 function quoteTheme(file) {
   const s = PLUGIN ? PLUGIN.settings : DEFAULTS;
   const base = (s.quotesFolder || "40 Quotes") + "/";
   const rest = file && file.path.startsWith(base) ? file.path.slice(base.length) : "";
   const category = rest.includes("/") ? rest.split("/")[0] : "";
-  const theme = (category && (s.categoryThemes || {})[category]) || (PLUGIN && file && folderTheme(PLUGIN, file.path)) || s.quoteTheme || "custom";
+  const theme = (category && (s.categoryThemes || {})[category]) || s.quoteTheme || "custom";
   return theme === "custom" || THEMES[theme] ? theme : "custom";
 }
 

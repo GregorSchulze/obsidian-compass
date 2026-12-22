@@ -2,13 +2,13 @@
 const QUOTE_TEXT = {
   de: {
     share: "Zitat teilen", none: (folder) => "Noch keine Zitate in „" + folder + "“.", today: "Zitat des Tages",
-    notFound: (link) => "Zitat „" + link + "“ nicht gefunden.", editTitle: "Klicken, um das Zitat zu ändern", editAria: "Zitat, zum Ändern anklicken",
+    notFound: (link) => "Zitat „" + link + "“ nicht gefunden.", editTitle: "Klicken, um das Zitat zu ändern. Enter macht einen Zeilenumbruch, fertig mit Klick daneben oder ⌘/Strg + Enter.", editAria: "Zitat, zum Ändern anklicken",
     nameExists: "Eine Notiz mit diesem Namen gibt es schon.", empty: "Das Zitat darf nicht leer sein.", editFailed: "Zitat konnte nicht geändert werden.",
     choose: "Zitate auswählen", prev: "Vorheriges Zitat", next: "Nächstes Zitat", resume: "Zitate wieder wechseln", pause: "Zitatwechsel anhalten",
   },
   en: {
     share: "Share quote", none: (folder) => "No quotes in “" + folder + "” yet.", today: "Quote of the day",
-    notFound: (link) => "Quote “" + link + "” not found.", editTitle: "Click to edit the quote", editAria: "Quote, click to edit",
+    notFound: (link) => "Quote “" + link + "” not found.", editTitle: "Click to edit the quote. Enter adds a line break; click elsewhere or press ⌘/Ctrl + Enter when done.", editAria: "Quote, click to edit",
     nameExists: "A note with this name already exists.", empty: "The quote can’t be empty.", editFailed: "Couldn’t change the quote.",
     choose: "Choose quotes", prev: "Previous quote", next: "Next quote", resume: "Resume rotating quotes", pause: "Pause rotating quotes",
   },
@@ -114,7 +114,11 @@ class QuoteCard extends MarkdownRenderChild {
   }
 }
 
-// Zitattext direkt in der Karte ändern. Ohne Eigenschaft „quote“ wird die Notiz umbenannt (Links bleiben erhalten);
+// Zitattext aufräumen: Leerzeichen je Zeile zusammenfassen, eigene Zeilenumbrüche behalten, höchstens eine Leerzeile
+const cleanQuote = (text) => String(text || "").replace(/\r\n?/g, "\n").split("\n")
+  .map((line) => line.replace(/[^\S\n]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+
+// Zitattext direkt in der Karte ändern. Enter macht einen Zeilenumbruch (auch auf dem iPhone), fertig mit Klick daneben oder ⌘/Strg + Enter. Ohne Eigenschaft „quote“ wird die Notiz umbenannt (Links bleiben erhalten);
 // enthält der Text Zeichen, die Dateinamen nicht erlauben, landet er zusätzlich in „quote“.
 function makeQuoteEditable(app, el, file, fm) {
   const original = el.textContent;
@@ -123,13 +127,22 @@ function makeQuoteEditable(app, el, file, fm) {
   el.setAttr("spellcheck", "false");
   el.setAttr("title", T.editTitle);
   el.setAttr("aria-label", T.editAria);
+  const cancel = () => { el.textContent = original; el.blur(); };
   el.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); el.blur(); }
-    if (e.key === "Escape") { el.textContent = original; el.blur(); }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); el.blur(); }
+    if (e.key === "Escape") cancel();
   });
+  // Obsidian fängt ⌘/Strg + Enter und Escape als Tastenkürzel ab, bevor die Karte sie sieht; solange man tippt, gelten sie hier
+  const scope = new Scope(app.scope);
+  // Wird die Karte beim Tippen neu gezeichnet (z. B. durch Sync), gibt der Bereich die Tasten wieder frei
+  const stale = () => { if (el.isConnected) return false; app.keymap.popScope(scope); return true; };
+  scope.register(["Mod"], "Enter", () => { if (stale()) return true; el.blur(); return false; });
+  scope.register([], "Escape", () => { if (stale()) return true; cancel(); return false; });
+  el.addEventListener("focus", () => app.keymap.pushScope(scope));
   el.addEventListener("blur", async () => {
-    const value = el.textContent.replace(/\s+/g, " ").trim();
-    if (!value || value === original) { el.textContent = original; return; }
+    app.keymap.popScope(scope);
+    const value = cleanQuote(el.textContent);
+    if (!value || value === cleanQuote(original)) { el.textContent = original; return; }
     try {
       if (plain(fm.quote)) {
         await app.fileManager.processFrontMatter(file, (data) => { data.quote = value; });
