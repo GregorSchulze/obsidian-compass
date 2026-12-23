@@ -11,7 +11,7 @@ const css = readFileSync(join(root, "styles.css"), "utf8");
 class Base { constructor() {} }
 const obsidian = { Plugin: Base, MarkdownRenderChild: Base, PluginSettingTab: Base, Setting: Base, Modal: Base,
   MarkdownView: Base, Notice: Base, Platform: { isMobile: false }, setIcon() {} };
-const lib = new Function("module", "require", src + "\nreturn { safeHex, inkBounds, inkChoice, inkHex, inkThemes, shareLook, SHARE_TEXT, NOTE_DEFAULTS, THEMES };")({ exports: {} }, () => obsidian);
+const lib = new Function("module", "require", src + "\nreturn { safeHex, inkBounds, inkChoice, inkHex, inkThemes, INK_PAIRS, shareLook, SHARE_TEXT, NOTE_DEFAULTS, THEMES };")({ exports: {} }, () => obsidian);
 
 // Leeres RGBA-Bild mit einzelnen sichtbaren Pixeln
 const image = (w, h, dots, alpha = 255) => {
@@ -37,7 +37,7 @@ test("Eng zuschneiden: Rechteck um den sichtbaren Text, mit Rand", () => {
 test("Freigestellt: standardmäßig aus, eng zugeschnitten, Textfarbe Auto", () => {
   assert.deepEqual({ ...lib.shareLook }, { cutout: false, trim: true, textColor: "" });
   for (const lang of ["de", "en"])
-    for (const key of ["textColor", "auto", "white", "black", "pick", "own", "bgColor", "cutout", "cutoutInfo", "fullFormat", "trim"])
+    for (const key of ["textColor", "auto", "white", "black", "pick", "own", "bgColor", "rustGold", "cutout", "cutoutInfo", "fullFormat", "trim"])
       assert.ok(lib.SHARE_TEXT[lang][key], lang + "." + key);
   assert.match(lib.SHARE_TEXT.de.lowContrast(2.14), /2,1 : 1/);
   assert.match(lib.SHARE_TEXT.en.lowContrast(2.14), /2\.1 : 1/);
@@ -70,4 +70,13 @@ test("Farbpunkte mit Namen: Raster, Name unter dem Punkt, eigenes Farbfeld liegt
   assert.match(css, /\.qc-share-palette \{[^}]*grid-template-columns/);
   assert.match(css, /\.qc-share-pick-name \{/);
   assert.match(css, /\.qc-share-pick-own input \{[^}]*position: absolute;[^}]*opacity: 0;/);
+});
+
+test("Rost & Gold: hell Rostrot, dunkel Gold, auch freigestellt gleich", () => {
+  assert.equal(lib.inkChoice("rostgold"), "rostgold");
+  assert.equal(lib.inkHex("rostgold", "light", {}), "#8a3324");
+  assert.equal(lib.inkHex("rostgold", "dark", {}), "#f0cf7a");
+  assert.equal(lib.inkHex("rostgold", "dark", { rostgoldDark: "#000000" }), "#f0cf7a", "Einstellungen ändern das Paar nicht");
+  for (const bad of ["toString", "hasOwnProperty", "rost", "gold"]) assert.equal(lib.inkChoice(bad), "", bad);
+  for (const pair of Object.values(lib.INK_PAIRS)) for (const hex of [pair.light, pair.dark]) assert.equal(lib.safeHex(hex), hex);
 });

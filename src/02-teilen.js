@@ -34,7 +34,7 @@ const SHARE_TEXT = {
     topicPh: "Mehrere mit Komma trennen", category: "Kategorie", openAfter: "Danach öffnen", cancel: "Abbrechen",
     needQuote: "Bitte zuerst das Zitat eintragen.", needLetters: "Das Zitat braucht Buchstaben oder Zahlen.", exists: "Dieses Zitat gibt es schon.",
     savedIn: (base) => "Zitat gespeichert in " + base,
-    textColor: "Textfarbe", auto: "Auto", white: "Weiß", black: "Schwarz", pick: "Eigene Textfarbe", own: "Eigene", bgColor: "Hintergrundfarbe",
+    textColor: "Textfarbe", auto: "Auto", white: "Weiß", black: "Schwarz", pick: "Eigene Textfarbe", own: "Eigene", bgColor: "Hintergrundfarbe", rustGold: "Rost & Gold",
     lowContrast: (r) => "Kontrast " + r.toFixed(1).replace(".", ",") + " : 1, auf diesem Hintergrund schwer lesbar.",
     cutout: "Freigestellt", cutoutInfo: "Nur der Text, ohne Hintergrund (PNG mit Transparenz).", fullFormat: "Ganzes Format", trim: "Eng um den Text",
   },
@@ -60,7 +60,7 @@ const SHARE_TEXT = {
     topicPh: "Separate several with commas", category: "Category", openAfter: "Open afterwards", cancel: "Cancel",
     needQuote: "Please enter the quote first.", needLetters: "The quote needs letters or numbers.", exists: "This quote already exists.",
     savedIn: (base) => "Quote saved in " + base,
-    textColor: "Text colour", auto: "Auto", white: "White", black: "Black", pick: "Custom text colour", own: "Custom", bgColor: "Background colour",
+    textColor: "Text colour", auto: "Auto", white: "White", black: "Black", pick: "Custom text colour", own: "Custom", bgColor: "Background colour", rustGold: "Rust & Gold",
     lowContrast: (r) => "Contrast " + r.toFixed(1) + " : 1, hard to read on this background.",
     cutout: "Cut out", cutoutInfo: "Just the text, no background (PNG with transparency).", fullFormat: "Full format", trim: "Trimmed to text",
   },
@@ -81,9 +81,13 @@ const safeHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLo
 // Textfarben aus den Farbthemen (ohne Schwarz und Schwarz/Weiß, dafür gibt es Weiß und Schwarz).
 // Hell die dunkle Variante, dunkel die helle, damit sich die Schrift immer vom Hintergrund abhebt.
 const inkThemes = () => Object.keys(THEMES).filter((k) => k !== "schwarz" && k !== "mono");
-// Gespeichert wird „“ (Auto), #rrggbb oder der Name eines Farbthemas
-const inkChoice = (v) => (inkThemes().includes(v) ? v : safeHex(v));
+// Gespeichert wird „“ (Auto), #rrggbb, ein Paar aus INK_PAIRS oder der Name eines Farbthemas
+// Feste Paare mit eigener Farbe je Modus: Rost & Gold = hell Rostrot, dunkel Gold
+const INK_PAIRS = { rostgold: { light: "#8a3324", dark: "#f0cf7a" } };
+const isInkPair = (v) => typeof v === "string" && Object.prototype.hasOwnProperty.call(INK_PAIRS, v);
+const inkChoice = (v) => (inkThemes().includes(v) || isInkPair(v) ? v : safeHex(v));
 function inkHex(choice, mode, notes) {
+  if (isInkPair(choice)) return INK_PAIRS[choice][mode === "dark" ? "dark" : "light"];
   if (!inkThemes().includes(choice)) return safeHex(choice);
   const key = choice + (mode === "dark" ? "Light" : "Dark");
   return safeHex((notes || {})[key]) || safeHex(NOTE_DEFAULTS[key]);
@@ -751,7 +755,7 @@ class ShareModal extends Modal {
     // Textfarbe: Auto (wie das Theme), Weiß, Schwarz, die Farbthemen oder eine eigene Farbe
     const ink = palette(panel("text"), T.textColor);
     const setInk = (v) => { this.textColor = inkChoice(v); this.remember(); this.render(); };
-    this.inkButtons = [["", T.auto], ["#ffffff", T.white], ["#000000", T.black]].concat(inkThemes().map((k) => [k, themeLabel(k)]))
+    this.inkButtons = [["", T.auto], ["#ffffff", T.white], ["#000000", T.black], ["rostgold", T.rustGold]].concat(inkThemes().map((k) => [k, themeLabel(k)]))
       .map(([key, name]) => [key, pickItem(ink, name, () => setInk(key))]);
     // Eigene Farbe: das Farbfeld liegt unsichtbar über dem Punkt, damit Tippen und Klicken es direkt öffnen.
     // Manche Geräte melden die Farbe erst beim Schließen der Auswahl („change“), andere laufend („input“).
