@@ -34,6 +34,9 @@ const SHARE_TEXT = {
     topicPh: "Mehrere mit Komma trennen", category: "Kategorie", openAfter: "Danach öffnen", cancel: "Abbrechen",
     needQuote: "Bitte zuerst das Zitat eintragen.", needLetters: "Das Zitat braucht Buchstaben oder Zahlen.", exists: "Dieses Zitat gibt es schon.",
     savedIn: (base) => "Zitat gespeichert in " + base,
+    textColor: "Textfarbe", auto: "Auto", white: "Weiß", black: "Schwarz", pick: "Eigene Textfarbe",
+    lowContrast: (r) => "Kontrast " + r.toFixed(1).replace(".", ",") + " : 1, auf diesem Hintergrund schwer lesbar.",
+    cutout: "Freigestellt", cutoutInfo: "Nur der Text, ohne Hintergrund (PNG mit Transparenz).", fullFormat: "Ganzes Format", trim: "Eng um den Text",
   },
   en: {
     formats: { story: "Story 9:16", post: "Post 4:5", square: "Square 1:1" },
@@ -57,6 +60,9 @@ const SHARE_TEXT = {
     topicPh: "Separate several with commas", category: "Category", openAfter: "Open afterwards", cancel: "Cancel",
     needQuote: "Please enter the quote first.", needLetters: "The quote needs letters or numbers.", exists: "This quote already exists.",
     savedIn: (base) => "Quote saved in " + base,
+    textColor: "Text colour", auto: "Auto", white: "White", black: "Black", pick: "Custom text colour",
+    lowContrast: (r) => "Contrast " + r.toFixed(1) + " : 1, hard to read on this background.",
+    cutout: "Cut out", cutoutInfo: "Just the text, no background (PNG with transparency).", fullFormat: "Full format", trim: "Trimmed to text",
   },
 };
 const shareText = () => SHARE_TEXT[uiLang()];
@@ -66,6 +72,29 @@ const SHARE_SCALE = { min: 0.4, max: 1.6 };
 const SHARE_TABS = ["format", "color", "background", "text", "position"];
 let lastShareTab = SHARE_TABS[0];
 let shareUid = 0;
+// Freigestellt, Zuschnitt und Textfarbe gelten bis zum Neustart für jedes weitere Teilen
+const shareLook = { cutout: false, trim: true, textColor: "" };
+
+// Eigene Textfarbe nur als #rrggbb, alles andere zählt als „Auto“
+const safeHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
+
+// Eng zuschneiden: Rechteck um alle sichtbaren Pixel (Deckkraft über 8 von 255), mit Rand; null, wenn nichts zu sehen ist
+function inkBounds(pixels, w, h, margin) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      if (pixels[row + x * 4 + 3] > 8) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return null;
+  return { x: x0 - margin, y: y0 - margin, w: x1 - x0 + 1 + 2 * margin, h: y1 - y0 + 1 + 2 * margin };
+}
 
 // Farben und Schriften so, wie die Karte sie gerade zeigt: unsichtbare Karte zeichnen und auslesen
 function shareStyle(data, theme, mode) {
@@ -149,7 +178,8 @@ function wrapText(ctx, text, maxWidth) {
 
 // Bild(er) zum Teilen zeichnen. opts: signature, guides (Safezone markieren), offset (-1 oben … 1 unten),
 // scale (Schriftgröße, 0,4–1,6), align ("left" | "center"), frame (feiner Rahmen),
-// fx (Grain, Verlauf, Kratzer & Staub; Schlüssel wie in den Einstellungen, sonst gelten diese).
+// fx (Grain, Verlauf, Kratzer & Staub; Schlüssel wie in den Einstellungen, sonst gelten diese),
+// cutout (freigestellt: kein Hintergrund, transparent), trim (freigestellt eng um den Text zuschneiden), textColor (#rrggbb, sonst Farbe des Themes).
 // Passt der Text nicht mehr gut lesbar auf ein Bild, verteilt er sich auf mehrere Bilder (Karussell) statt gekürzt zu werden.
 async function drawShareImages(data, style, format, opts) {
   opts = opts || {};
@@ -175,6 +205,10 @@ async function drawShareImages(data, style, format, opts) {
   }
   const pad = safe.side;
   const maxW = w - 2 * pad;
+  const cutout = !!opts.cutout;
+  const trim = cutout && !!opts.trim;
+  const ink = safeHex(opts.textColor);
+  const fg = ink || style.color;
 
   // Quellenzeile oben (auf jedem Bild gleich)
   const srcSize = Math.round(w * 0.028);
@@ -192,7 +226,9 @@ async function drawShareImages(data, style, format, opts) {
   // Zeilen planen. Jede Zeile: Schrift, Grundlinie y, Zeilenkasten t0 bis t1 (für den Seitenumbruch)
   const lh = isText ? 1.5 : style.lineHeight;
   const trRatio = 0.55;
-  const colors = isText ? textColors(style) : null;
+  // Fließtext: eigene Textfarbe für alles; freigestellt ohne Mischung mit dem (fehlenden) Hintergrund
+  const colors = !isText ? null : ink ? { heading: ink, body: ink }
+    : cutout ? { heading: style.mode === "dark" ? "#ffffff" : "#000000", body: toHex(style.color) } : textColors(style);
   const build = (sz) => {
     const out = [];
     let yy = 0;
@@ -315,27 +351,30 @@ async function drawShareImages(data, style, format, opts) {
     canvas.height = h;
     const c = canvas.getContext("2d");
     const cs = (px) => { if ("letterSpacing" in c) c.letterSpacing = px; };
-    c.fillStyle = style.bg;
-    c.fillRect(0, 0, w, h);
-    // Hintergrund wie auf der Karte: Verlauf, Korn, Kratzer & Staub. Das Bild ist breiter als eine Karte
-    // am Bildschirm, darum größer skaliert. Hell oder dunkel nach der Kartenfarbe.
-    const fx = opts.fx || (PLUGIN ? PLUGIN.settings : DEFAULTS);
-    const lum = cornerLum(c);
-    paintGradient(c, w, h, gradientValues(fx), lum < 0.5);
-    paintGrain(c, w, h, fx, w / 600, lum);
-    paintDust(c, w, h, dustValues(fx), w / 600, lum < 0.5, dustPos(data.quote));
+    // Freigestellt: kein Hintergrund und keine Effekte, nur der Text
+    if (!cutout) {
+      c.fillStyle = style.bg;
+      c.fillRect(0, 0, w, h);
+      // Hintergrund wie auf der Karte: Verlauf, Korn, Kratzer & Staub. Das Bild ist breiter als eine Karte
+      // am Bildschirm, darum größer skaliert. Hell oder dunkel nach der Kartenfarbe.
+      const fx = opts.fx || (PLUGIN ? PLUGIN.settings : DEFAULTS);
+      const lum = cornerLum(c);
+      paintGradient(c, w, h, gradientValues(fx), lum < 0.5);
+      paintGrain(c, w, h, fx, w / 600, lum);
+      paintDust(c, w, h, dustValues(fx), w / 600, lum < 0.5, dustPos(data.quote));
+    }
     // Feiner Rahmen, außerhalb der Safezone und innerhalb dessen, was das Profilraster zeigt
     if (opts.frame) {
       const fx = fmt.crop ? fmt.crop.side + 4 : 48;
       const fy = fmt === SHARE_FORMATS.story ? safe.top - 90 : 48;
       c.save();
-      c.strokeStyle = style.color;
+      c.strokeStyle = fg;
       c.globalAlpha = 0.35;
       c.lineWidth = 3;
       c.strokeRect(fx, fy, w - 2 * fx, h - 2 * fy);
       c.restore();
     }
-    c.fillStyle = style.color;
+    c.fillStyle = fg;
     c.textBaseline = "alphabetic";
     c.font = srcFont;
     cs(srcSpacing);
@@ -360,7 +399,8 @@ async function drawShareImages(data, style, format, opts) {
       return Object.assign({}, op, { x });
     });
     let shift;
-    if (paged) shift = top - inkTop; // Karussell: auf jedem Bild oben bündig, damit alle gleich wirken
+    // Karussell: auf jedem Bild oben bündig, damit alle gleich wirken. Eng zugeschnitten: direkt unter der Quelle, ohne Lücke
+    if (paged || trim) shift = top - inkTop;
     else {
       // Mitte der Safezone; nur wenn Quelle oder Signatur im Weg sind, innerhalb des freien Raums
       const inkHeight = inkBottom - inkTop;
@@ -374,18 +414,18 @@ async function drawShareImages(data, style, format, opts) {
       c.textBaseline = op.base;
       cs(op.spacing);
       c.globalAlpha = op.alpha || 1;
-      c.fillStyle = op.color || style.color;
+      c.fillStyle = op.color || fg;
       c.fillText(op.text, op.x, op.y + shift);
     }
     c.globalAlpha = 1;
-    c.fillStyle = style.color;
+    c.fillStyle = fg;
     c.textBaseline = "alphabetic";
     c.font = srcFont;
     cs(srcSpacing);
     c.globalAlpha = 0.75;
     // Signatur unten, z. B. Webseite oder Instagram-Name; im Karussell rechts die Seitenzahl.
     // Grundlinie um die Unterlänge angehoben, damit auch „/“, „g“ oder „p“ in der Safezone bleiben.
-    const footY = h - safe.bottom - Math.round(srcSize * 0.3);
+    const footY = trim ? Math.round(inkBottom + shift + srcSize * 2.2) : h - safe.bottom - Math.round(srcSize * 0.3);
     if (sigText) {
       const sig = style.upper ? sigText.toUpperCase() : sigText;
       c.fillText(sig, center && !paged ? (w - c.measureText(sig).width) / 2 : pad, footY);
@@ -398,7 +438,7 @@ async function drawShareImages(data, style, format, opts) {
     // Nur in der Vorschau: Bereiche markieren, die Instagram überdeckt oder abschneidet
     if (guides) {
       c.save();
-      c.fillStyle = style.color;
+      c.fillStyle = fg;
       c.globalAlpha = 0.12;
       const cut = fmt.crop ? fmt.crop.side : 0;
       if (fmt === SHARE_FORMATS.story) {
@@ -410,21 +450,34 @@ async function drawShareImages(data, style, format, opts) {
         c.fillRect(w - cut, 0, cut, h);
       }
       c.globalAlpha = 0.5;
-      c.strokeStyle = style.color;
+      c.strokeStyle = fg;
       c.lineWidth = 3;
       c.setLineDash([18, 12]);
       c.strokeRect(safe.side, safe.top, w - 2 * safe.side, h - safe.top - safe.bottom);
       c.restore();
     }
-    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    // Eng um den Text: nur der sichtbare Teil mit etwas Rand, der Rest des Formats fällt weg
+    let out = canvas;
+    if (trim && !guides) {
+      const b = inkBounds(c.getImageData(0, 0, w, h).data, w, h, Math.round(w * 0.03));
+      if (b) {
+        out = activeDocument.createElement("canvas");
+        out.width = b.w;
+        out.height = b.h;
+        out.getContext("2d").drawImage(canvas, -b.x, -b.y);
+      }
+    }
+    return new Promise((resolve) => out.toBlob(resolve, "image/png"));
   };
+  // Zugeschnitten gibt es keine Safezone zu zeigen
+  const withGuides = !!opts.guides && !trim;
   const blobs = [];
   const guideBlobs = [];
   for (let i = 0; i < pages.length; i++) {
     blobs.push(await paint(pages[i], i, false));
-    if (opts.guides) guideBlobs.push(await paint(pages[i], i, true));
+    if (withGuides) guideBlobs.push(await paint(pages[i], i, true));
   }
-  return { blobs, guideBlobs: opts.guides ? guideBlobs : null, pages: pages.length, size };
+  return { blobs, guideBlobs: withGuides ? guideBlobs : null, pages: pages.length, size };
 }
 
 // Markdown zu reinem Text: Formatierung, Links, Codeblöcke und Kommentare raus, Listen als „•“
@@ -516,6 +569,9 @@ class ShareModal extends Modal {
     this.gradient = gradientValues(s);
     this.dust = dustValues(s);
     this.tab = SHARE_TABS.includes(lastShareTab) ? lastShareTab : SHARE_TABS[0];
+    this.cutout = shareLook.cutout;
+    this.trim = shareLook.trim;
+    this.textColor = safeHex(shareLook.textColor);
     this.mode = s.mode === "light" || s.mode === "dark" ? s.mode : (activeDocument.body.hasClass("theme-dark") ? "dark" : "light");
   }
 
@@ -615,9 +671,40 @@ class ShareModal extends Modal {
       b.addEventListener("click", () => { this.theme = key; this.render(); });
       return [key, b];
     });
+    // Textfarbe: Auto (wie das Theme), Weiß, Schwarz oder eine eigene Farbe
+    const ink = group(panel("color"), T.textColor);
+    ink.addClass("qc-share-ink");
+    ink.createSpan({ cls: "qc-share-label", text: T.textColor });
+    const setInk = (hex) => { this.textColor = safeHex(hex); this.remember(); this.render(); };
+    this.inkButtons = [["", chip(ink, T.auto, null, () => setInk(""))]];
+    for (const [hex, name] of [["#ffffff", T.white], ["#000000", T.black]]) {
+      const b = ink.createEl("button", { cls: "qc-share-swatch qc-share-ink-swatch", attr: { "aria-label": name, title: name } });
+      b.setCssProps({ "--qc-swatch-bg": hex });
+      b.addEventListener("click", () => setInk(hex));
+      this.inkButtons.push([hex, b]);
+    }
+    this.inkPick = ink.createSpan({ cls: "qc-share-ink-pick", attr: { title: T.pick } });
+    this.inkInput = this.inkPick.createEl("input", { type: "color", attr: { "aria-label": T.pick } });
+    this.inkInput.value = this.textColor || "#c0392b";
+    this.inkInput.addEventListener("input", () => {
+      this.textColor = safeHex(this.inkInput.value);
+      this.remember();
+      this.renderSoon();
+    });
+    this.inkNote = panel("color").createEl("p", { cls: "qc-share-ink-note" });
 
     // Hintergrund wie bei Kada Cam: je Effekt eine Karte mit Schalter, Stärke 0–10 und, wo es sie gibt, Arten
     const fxBox = panel("background").createDiv({ cls: "qc-share-fxs" });
+    // Freigestellt: nur der Text, ohne Hintergrund; ganzes Format oder eng zugeschnitten
+    this.cutBox = fxBox.createDiv({ cls: "qc-share-fx qc-share-cutout", attr: { role: "group", "aria-label": T.cutout } });
+    const cutHead = this.cutBox.createDiv({ cls: "qc-share-fx-head" });
+    cutHead.createSpan({ cls: "qc-share-fx-title", text: T.cutout });
+    this.cutSwitch = cutHead.createEl("button", { cls: "qc-share-switch", attr: { role: "switch", "aria-label": F.toggle(T.cutout) } });
+    this.cutSwitch.addEventListener("click", () => { this.cutout = !this.cutout; this.remember(); this.render(); });
+    this.cutBox.createDiv({ cls: "qc-share-fx-value", text: T.cutoutInfo });
+    const trimRow = this.cutBox.createDiv({ cls: "qc-share-group qc-share-trim" });
+    this.trimButtons = [[false, T.fullFormat], [true, T.trim]].map(([on, label]) =>
+      [on, chip(trimRow, label, null, () => { this.trim = on; this.cutout = true; this.remember(); this.render(); })]);
     this.fxCards = [];
     const fxCard = (title, state, choices) => {
       const box = fxBox.createDiv({ cls: "qc-share-fx", attr: { role: "group", "aria-label": title } });
@@ -705,6 +792,13 @@ class ShareModal extends Modal {
     this.guideUrls = [];
   }
 
+  // Freigestellt, Zuschnitt und Textfarbe fürs nächste Teilen merken
+  remember() {
+    shareLook.cutout = this.cutout;
+    shareLook.trim = this.trim;
+    shareLook.textColor = this.textColor;
+  }
+
   // Reiter zeigen; der zuletzt gewählte gilt beim nächsten Öffnen wieder
   showTab(key) {
     this.tab = lastShareTab = key;
@@ -759,13 +853,23 @@ class ShareModal extends Modal {
     for (const [k, b] of this.formatButtons) mark(b, k === this.format);
     for (const [k, b] of this.modeButtons) mark(b, k === this.mode);
     const F = fxText();
+    // Freigestellt gibt es keinen Hintergrund: Effekte ausgegraut
+    this.cutSwitch.setAttr("aria-checked", String(this.cutout));
+    this.cutBox.toggleClass("is-off", !this.cutout);
+    for (const [on, b] of this.trimButtons) mark(b, this.cutout && on === this.trim);
     for (const fx of this.fxCards) {
       fx.sw.setAttr("aria-checked", String(fx.state.on));
       fx.box.toggleClass("is-off", !fx.state.on);
-      fx.range.disabled = !fx.state.on;
+      fx.box.toggleClass("is-muted", this.cutout);
+      fx.sw.disabled = this.cutout;
+      fx.range.disabled = !fx.state.on || this.cutout;
       fx.value.setText(F.strength + " : " + fx.state.amount.toFixed(1));
-      for (const [k, b] of fx.buttons) mark(b, k === fx.state.type);
+      for (const [k, b] of fx.buttons) { mark(b, k === fx.state.type); b.disabled = this.cutout; }
     }
+    for (const [hex, b] of this.inkButtons) mark(b, hex === this.textColor);
+    const custom = !!this.textColor && !this.inkButtons.some(([hex]) => hex === this.textColor);
+    this.inkPick.toggleClass("is-active", custom);
+    this.inkPick.setCssProps({ "--qc-ink-pick": custom ? this.textColor : "" });
     mark(this.sourceButton, this.showSource);
     mark(this.guideButton, this.showGuides);
     mark(this.alignButton, this.align === "center");
@@ -780,11 +884,18 @@ class ShareModal extends Modal {
     const style = shareStyle(this.data, this.theme, this.mode);
     this.modalEl.style.setProperty("--qc-share-bg", style.bg);
     this.modalEl.style.setProperty("--qc-share-color", style.color);
+    // Vorschau freigestellt: Schachbrett hinter dem Bild, dunkel bei heller Schrift; Kontrast-Hinweis nur mit Hintergrund
+    const fg = this.textColor || toHex(style.color);
+    this.img.toggleClass("is-cutout", this.cutout);
+    this.img.toggleClass("is-board-dark", luminance(fg) > 0.35);
+    const ratio = contrast(fg, toHex(style.bg));
+    this.inkNote.setText(!this.cutout && ratio < 4.5 ? shareText().lowContrast(ratio) : "");
     const token = (this.token = {});
     const data = this.showSource ? this.data : Object.assign({}, this.data, { author: "", source: "", place: "" });
     const result = await drawShareImages(data, style, this.format, {
       signature: this.plugin.settings.shareSignature, guides: this.showGuides, offset: this.offset,
       scale: this.scale, align: this.align, frame: this.frame,
+      cutout: this.cutout, trim: this.trim, textColor: this.textColor,
       fx: {
         grainOn: this.grain.on, grainAmount: this.grain.amount, grainType: this.grain.type,
         gradientOn: this.gradient.on, gradientAmount: this.gradient.amount, gradientType: this.gradient.type,

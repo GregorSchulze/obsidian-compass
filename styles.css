@@ -186,6 +186,7 @@ body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px 20px;
+  padding: 5px;
   max-height: 38vh;
   overflow-y: auto;
 }
@@ -1699,3 +1700,68 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
 .cmp-theme-pick label { cursor: pointer; }
 .cmp-theme-pick .cmp-dot { width: 14px; height: 14px; }
 .cmp-theme-pick small { font-family: var(--font-interface); }
+
+/* Teilen: freigestellt (Schachbrett in der Vorschau) und Textfarbe */
+.qc-share-image.is-cutout {
+  background-color: #ffffff;
+  background-image: conic-gradient(#e2e2e2 25%, transparent 0 50%, #e2e2e2 0 75%, transparent 0);
+  background-size: 24px 24px;
+}
+.qc-share-image.is-cutout.is-board-dark {
+  background-color: #262626;
+  background-image: conic-gradient(#363636 25%, transparent 0 50%, #363636 0 75%, transparent 0);
+}
+.qc-share-fx.is-muted {
+  opacity: 0.4;
+}
+.qc-share-fx.is-off .qc-share-trim {
+  opacity: 0.6;
+}
+.qc-share-trim {
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+.qc-share-ink {
+  align-items: center;
+}
+.qc-share-modal button.qc-share-ink-swatch {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.qc-share-ink-pick {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 45%, transparent);
+  background: var(--qc-ink-pick, conic-gradient(#e74c3c, #f1c40f, #2ecc71, #1abc9c, #3498db, #9b59b6, #e74c3c));
+  box-sizing: border-box;
+}
+.qc-share-ink-pick.is-active {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.qc-share-ink-pick:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.qc-share-ink-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.qc-share-ink-note {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 0.8em;
+}
+.qc-share-ink-note:empty {
+  display: none;
+}
