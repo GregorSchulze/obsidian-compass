@@ -1280,21 +1280,7 @@ body.nh-mode-auto.theme-dark .callout[data-callout="merke"] {
   opacity: 0.55;
 }
 
-/* Teilen: Farbpunkte für die Themes und Hinweis bei gekürztem Text */
-.qc-share-modal button.qc-share-swatch {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--qc-swatch-bg);
-  border: 2px solid var(--qc-swatch-fg);
-  box-shadow: none;
-}
-.qc-share-modal button.qc-share-swatch.is-active {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
+/* Teilen: Hinweis bei gekürztem Text */
 .qc-share-note {
   margin: 0;
   text-align: center;
@@ -1721,31 +1707,66 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
   justify-content: flex-start;
   margin-top: 8px;
 }
-.qc-share-ink {
-  align-items: center;
+/* Farbpunkte mit Namen (Hintergrund im Reiter Farbe, Textfarbe im Reiter Text) */
+.qc-share-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 6px 2px;
+  width: 100%;
+  max-width: 760px;
 }
-.qc-share-modal button.qc-share-ink-swatch {
-  border-color: color-mix(in srgb, currentColor 45%, transparent);
+.qc-share-palette-title {
+  grid-column: 1 / -1;
+  font-size: 0.85em;
+  text-align: center;
 }
-.qc-share-ink-pick {
+.qc-share-modal button.qc-share-pick,
+.qc-share-pick {
   position: relative;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, currentColor 45%, transparent);
-  background: var(--qc-ink-pick, conic-gradient(#e74c3c, #f1c40f, #2ecc71, #1abc9c, #3498db, #9b59b6, #e74c3c));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  background: none;
+  color: inherit;
+  font-size: 0.75em;
+  cursor: pointer;
+}
+.qc-share-dot {
   box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--qc-swatch-bg);
+  border: 2px solid var(--qc-swatch-fg, color-mix(in srgb, currentColor 45%, transparent));
 }
-.qc-share-ink-pick.is-active {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
+.qc-share-pick-own .qc-share-dot {
+  background: var(--qc-ink-pick, conic-gradient(#e74c3c, #f1c40f, #2ecc71, #1abc9c, #3498db, #9b59b6, #e74c3c));
 }
-.qc-share-ink-pick:focus-within {
+.qc-share-pick-name {
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  opacity: 0.8;
+}
+.qc-share-pick.is-active .qc-share-dot {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-.qc-share-ink-pick input {
+.qc-share-pick.is-active .qc-share-pick-name {
+  font-weight: 600;
+  opacity: 1;
+}
+.qc-share-pick-own:focus-within .qc-share-dot {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.qc-share-pick-own input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1764,4 +1785,21 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
 }
 .qc-share-ink-note:empty {
   display: none;
+}
+/* Obsidian färbt Knöpfe in Dialogen beim Überfahren in der Akzentfarbe. Im Teilen-Dialog bleiben sie in der Bildfarbe. */
+.modal.qc-share-modal button.qc-share-pick:not(.mod-cta):not(.mod-warning):hover,
+.modal.qc-share-modal button.qc-share-thumb:not(.mod-cta):not(.mod-warning):hover,
+.modal.qc-share-modal button.qc-share-tab:not(.is-active):not(.mod-cta):not(.mod-warning):hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+}
+.modal.qc-share-modal button.qc-share-chip:not(.is-active):not(.mod-cta):not(.mod-warning):hover,
+.modal.qc-share-modal button.qc-share-action:not(.mod-cta):not(.mod-warning):hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  color: inherit;
+}
+.modal.qc-share-modal button.qc-share-chip.is-active:not(.mod-cta):not(.mod-warning):hover,
+.modal.qc-share-modal button.qc-share-tab.is-active:not(.mod-cta):not(.mod-warning):hover {
+  background: var(--qc-share-color, var(--text-normal));
+  color: var(--qc-share-bg, var(--background-primary));
 }

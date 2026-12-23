@@ -34,7 +34,7 @@ const SHARE_TEXT = {
     topicPh: "Mehrere mit Komma trennen", category: "Kategorie", openAfter: "Danach öffnen", cancel: "Abbrechen",
     needQuote: "Bitte zuerst das Zitat eintragen.", needLetters: "Das Zitat braucht Buchstaben oder Zahlen.", exists: "Dieses Zitat gibt es schon.",
     savedIn: (base) => "Zitat gespeichert in " + base,
-    textColor: "Textfarbe", auto: "Auto", white: "Weiß", black: "Schwarz", pick: "Eigene Textfarbe",
+    textColor: "Textfarbe", auto: "Auto", white: "Weiß", black: "Schwarz", pick: "Eigene Textfarbe", own: "Eigene", bgColor: "Hintergrundfarbe",
     lowContrast: (r) => "Kontrast " + r.toFixed(1).replace(".", ",") + " : 1, auf diesem Hintergrund schwer lesbar.",
     cutout: "Freigestellt", cutoutInfo: "Nur der Text, ohne Hintergrund (PNG mit Transparenz).", fullFormat: "Ganzes Format", trim: "Eng um den Text",
   },
@@ -60,7 +60,7 @@ const SHARE_TEXT = {
     topicPh: "Separate several with commas", category: "Category", openAfter: "Open afterwards", cancel: "Cancel",
     needQuote: "Please enter the quote first.", needLetters: "The quote needs letters or numbers.", exists: "This quote already exists.",
     savedIn: (base) => "Quote saved in " + base,
-    textColor: "Text colour", auto: "Auto", white: "White", black: "Black", pick: "Custom text colour",
+    textColor: "Text colour", auto: "Auto", white: "White", black: "Black", pick: "Custom text colour", own: "Custom", bgColor: "Background colour",
     lowContrast: (r) => "Contrast " + r.toFixed(1) + " : 1, hard to read on this background.",
     cutout: "Cut out", cutoutInfo: "Just the text, no background (PNG with transparency).", fullFormat: "Full format", trim: "Trimmed to text",
   },
@@ -77,6 +77,17 @@ const shareLook = { cutout: false, trim: true, textColor: "" };
 
 // Eigene Textfarbe nur als #rrggbb, alles andere zählt als „Auto“
 const safeHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
+
+// Textfarben aus den Farbthemen (ohne Schwarz und Schwarz/Weiß, dafür gibt es Weiß und Schwarz).
+// Hell die dunkle Variante, dunkel die helle, damit sich die Schrift immer vom Hintergrund abhebt.
+const inkThemes = () => Object.keys(THEMES).filter((k) => k !== "schwarz" && k !== "mono");
+// Gespeichert wird „“ (Auto), #rrggbb oder der Name eines Farbthemas
+const inkChoice = (v) => (inkThemes().includes(v) ? v : safeHex(v));
+function inkHex(choice, mode, notes) {
+  if (!inkThemes().includes(choice)) return safeHex(choice);
+  const key = choice + (mode === "dark" ? "Light" : "Dark");
+  return safeHex((notes || {})[key]) || safeHex(NOTE_DEFAULTS[key]);
+}
 
 // Eng zuschneiden: Rechteck um alle sichtbaren Pixel (Deckkraft über 8 von 255), mit Rand; null, wenn nichts zu sehen ist
 function inkBounds(pixels, w, h, margin) {
@@ -571,7 +582,7 @@ class ShareModal extends Modal {
     this.tab = SHARE_TABS.includes(lastShareTab) ? lastShareTab : SHARE_TABS[0];
     this.cutout = shareLook.cutout;
     this.trim = shareLook.trim;
-    this.textColor = safeHex(shareLook.textColor);
+    this.textColor = inkChoice(shareLook.textColor);
     this.mode = s.mode === "light" || s.mode === "dark" ? s.mode : (activeDocument.body.hasClass("theme-dark") ? "dark" : "light");
   }
 
@@ -663,35 +674,22 @@ class ShareModal extends Modal {
     // Farbe: hell oder dunkel, Farbthemen als Farbpunkte; „Eigene Farben“ gibt es nur für Zitate
     const modes = group(panel("color"), T.lightDark);
     this.modeButtons = [["light", T.light], ["dark", T.dark]].map(([key, label]) => [key, chip(modes, label, null, () => { this.mode = key; this.render(); })]);
-    const themes = group(panel("color"), T.theme);
+    // Farbpunkte mit Namen darunter, für Hintergrund (hier) und Textfarbe (Reiter Text)
+    const palette = (parent, title) => {
+      const box = parent.createDiv({ cls: "qc-share-palette", attr: { role: "group", "aria-label": title } });
+      box.createDiv({ cls: "qc-share-palette-title", text: title });
+      return box;
+    };
+    const pickItem = (box, name, onClick) => {
+      const b = box.createEl("button", { cls: "qc-share-pick" });
+      b.createSpan({ cls: "qc-share-dot", attr: { "aria-hidden": "true" } });
+      b.createSpan({ cls: "qc-share-pick-name", text: name });
+      b.addEventListener("click", onClick);
+      return b;
+    };
+    const themes = palette(panel("color"), T.bgColor);
     const keys = Object.keys(THEMES).concat(this.kind === "quote" ? ["custom"] : []);
-    this.themeButtons = keys.map((key) => {
-      const name = key === "custom" ? T.custom : themeLabel(key);
-      const b = themes.createEl("button", { cls: "qc-share-swatch", attr: { "aria-label": name, title: name } });
-      b.addEventListener("click", () => { this.theme = key; this.render(); });
-      return [key, b];
-    });
-    // Textfarbe: Auto (wie das Theme), Weiß, Schwarz oder eine eigene Farbe
-    const ink = group(panel("color"), T.textColor);
-    ink.addClass("qc-share-ink");
-    ink.createSpan({ cls: "qc-share-label", text: T.textColor });
-    const setInk = (hex) => { this.textColor = safeHex(hex); this.remember(); this.render(); };
-    this.inkButtons = [["", chip(ink, T.auto, null, () => setInk(""))]];
-    for (const [hex, name] of [["#ffffff", T.white], ["#000000", T.black]]) {
-      const b = ink.createEl("button", { cls: "qc-share-swatch qc-share-ink-swatch", attr: { "aria-label": name, title: name } });
-      b.setCssProps({ "--qc-swatch-bg": hex });
-      b.addEventListener("click", () => setInk(hex));
-      this.inkButtons.push([hex, b]);
-    }
-    this.inkPick = ink.createSpan({ cls: "qc-share-ink-pick", attr: { title: T.pick } });
-    this.inkInput = this.inkPick.createEl("input", { type: "color", attr: { "aria-label": T.pick } });
-    this.inkInput.value = this.textColor || "#c0392b";
-    this.inkInput.addEventListener("input", () => {
-      this.textColor = safeHex(this.inkInput.value);
-      this.remember();
-      this.renderSoon();
-    });
-    this.inkNote = panel("color").createEl("p", { cls: "qc-share-ink-note" });
+    this.themeButtons = keys.map((key) => [key, pickItem(themes, key === "custom" ? T.own : themeLabel(key), () => { this.theme = key; this.render(); })]);
 
     // Hintergrund wie bei Kada Cam: je Effekt eine Karte mit Schalter, Stärke 0–10 und, wo es sie gibt, Arten
     const fxBox = panel("background").createDiv({ cls: "qc-share-fxs" });
@@ -750,6 +748,28 @@ class ShareModal extends Modal {
     this.alignButton = chip(look, T.centered, null, () => { this.align = this.align === "center" ? "left" : "center"; this.render(); });
     this.frameButton = chip(look, T.frame, null, () => { this.frame = !this.frame; this.render(); });
     this.sourceButton = chip(look, this.kind === "text" ? T.title : T.source, null, () => { this.showSource = !this.showSource; this.render(); });
+    // Textfarbe: Auto (wie das Theme), Weiß, Schwarz, die Farbthemen oder eine eigene Farbe
+    const ink = palette(panel("text"), T.textColor);
+    const setInk = (v) => { this.textColor = inkChoice(v); this.remember(); this.render(); };
+    this.inkButtons = [["", T.auto], ["#ffffff", T.white], ["#000000", T.black]].concat(inkThemes().map((k) => [k, themeLabel(k)]))
+      .map(([key, name]) => [key, pickItem(ink, name, () => setInk(key))]);
+    // Eigene Farbe: das Farbfeld liegt unsichtbar über dem Punkt, damit Tippen und Klicken es direkt öffnen.
+    // Manche Geräte melden die Farbe erst beim Schließen der Auswahl („change“), andere laufend („input“).
+    this.inkPick = ink.createEl("label", { cls: "qc-share-pick qc-share-pick-own" });
+    this.inkPick.createSpan({ cls: "qc-share-dot", attr: { "aria-hidden": "true" } });
+    this.inkPick.createSpan({ cls: "qc-share-pick-name", text: T.own });
+    this.inkInput = this.inkPick.createEl("input", { type: "color", attr: { "aria-label": T.pick } });
+    this.inkInput.value = safeHex(this.textColor) || "#c0392b";
+    const fromPicker = (now) => {
+      const hex = safeHex(this.inkInput.value);
+      if (!hex) return;
+      this.textColor = hex;
+      this.remember();
+      if (now) this.render(); else this.renderSoon();
+    };
+    this.inkInput.addEventListener("input", () => fromPicker(false));
+    this.inkInput.addEventListener("change", () => fromPicker(true));
+    this.inkNote = panel("text").createEl("p", { cls: "qc-share-ink-note" });
 
     // Position: nach oben, Mitte, nach unten; Text fürs Bild bearbeiten
     const position = group(panel("position"), T.position);
@@ -866,10 +886,6 @@ class ShareModal extends Modal {
       fx.value.setText(F.strength + " : " + fx.state.amount.toFixed(1));
       for (const [k, b] of fx.buttons) { mark(b, k === fx.state.type); b.disabled = this.cutout; }
     }
-    for (const [hex, b] of this.inkButtons) mark(b, hex === this.textColor);
-    const custom = !!this.textColor && !this.inkButtons.some(([hex]) => hex === this.textColor);
-    this.inkPick.toggleClass("is-active", custom);
-    this.inkPick.setCssProps({ "--qc-ink-pick": custom ? this.textColor : "" });
     mark(this.sourceButton, this.showSource);
     mark(this.guideButton, this.showGuides);
     mark(this.alignButton, this.align === "center");
@@ -884,8 +900,18 @@ class ShareModal extends Modal {
     const style = shareStyle(this.data, this.theme, this.mode);
     this.modalEl.style.setProperty("--qc-share-bg", style.bg);
     this.modalEl.style.setProperty("--qc-share-color", style.color);
+    // Textfarben: Punkte in der Farbe, die sie in diesem Modus haben; Auto zeigt die Farbe des Themes
+    const notes = this.plugin.settings.notes;
+    const ink = inkHex(this.textColor, this.mode, notes);
+    for (const [key, b] of this.inkButtons) {
+      mark(b, key === this.textColor);
+      b.setCssProps({ "--qc-swatch-bg": key ? inkHex(key, this.mode, notes) : toHex(style.color) });
+    }
+    const custom = !!this.textColor && !this.inkButtons.some(([key]) => key === this.textColor);
+    this.inkPick.toggleClass("is-active", custom);
+    this.inkPick.setCssProps({ "--qc-ink-pick": custom ? ink : "" });
     // Vorschau freigestellt: Schachbrett hinter dem Bild, dunkel bei heller Schrift; Kontrast-Hinweis nur mit Hintergrund
-    const fg = this.textColor || toHex(style.color);
+    const fg = ink || toHex(style.color);
     this.img.toggleClass("is-cutout", this.cutout);
     this.img.toggleClass("is-board-dark", luminance(fg) > 0.35);
     const ratio = contrast(fg, toHex(style.bg));
@@ -895,7 +921,7 @@ class ShareModal extends Modal {
     const result = await drawShareImages(data, style, this.format, {
       signature: this.plugin.settings.shareSignature, guides: this.showGuides, offset: this.offset,
       scale: this.scale, align: this.align, frame: this.frame,
-      cutout: this.cutout, trim: this.trim, textColor: this.textColor,
+      cutout: this.cutout, trim: this.trim, textColor: ink,
       fx: {
         grainOn: this.grain.on, grainAmount: this.grain.amount, grainType: this.grain.type,
         gradientOn: this.gradient.on, gradientAmount: this.gradient.amount, gradientType: this.gradient.type,
