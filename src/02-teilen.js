@@ -78,9 +78,13 @@ const shareLook = { cutout: false, trim: true, textColor: "" };
 // Eigene Textfarbe nur als #rrggbb, alles andere zählt als „Auto“
 const safeHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
 
+// Im Teilen-Dialog nicht angeboten, weder als Hintergrund noch als Textfarbe. Für Notizköpfe und Ordner bleiben sie.
+const SHARE_HIDDEN = ["teal", "mint", "rose"];
+// Hintergrundfarben im Teilen-Dialog; „Eigene Farben“ gibt es nur für Zitate
+const shareThemes = (kind) => Object.keys(THEMES).filter((k) => !SHARE_HIDDEN.includes(k)).concat(kind === "quote" ? ["custom"] : []);
 // Textfarben aus den Farbthemen (ohne Schwarz und Schwarz/Weiß, dafür gibt es Weiß und Schwarz).
 // Hell die dunkle Variante, dunkel die helle, damit sich die Schrift immer vom Hintergrund abhebt.
-const inkThemes = () => Object.keys(THEMES).filter((k) => k !== "schwarz" && k !== "mono");
+const inkThemes = () => Object.keys(THEMES).filter((k) => k !== "schwarz" && k !== "mono" && !SHARE_HIDDEN.includes(k));
 // Gespeichert wird „“ (Auto), #rrggbb, ein Paar aus INK_PAIRS oder der Name eines Farbthemas
 // Feste Paare mit eigener Farbe je Modus: Rost & Gold = hell Rostrot, dunkel Gold
 const INK_PAIRS = { rostgold: { light: "#8a3324", dark: "#f0cf7a" } };
@@ -692,8 +696,7 @@ class ShareModal extends Modal {
       return b;
     };
     const themes = palette(panel("color"), T.bgColor);
-    const keys = Object.keys(THEMES).concat(this.kind === "quote" ? ["custom"] : []);
-    this.themeButtons = keys.map((key) => [key, pickItem(themes, key === "custom" ? T.own : themeLabel(key), () => { this.theme = key; this.render(); })]);
+    this.themeButtons = shareThemes(this.kind).map((key) => [key, pickItem(themes, key === "custom" ? T.own : themeLabel(key), () => { this.theme = key; this.render(); })]);
 
     // Hintergrund wie bei Kada Cam: je Effekt eine Karte mit Schalter, Stärke 0–10 und, wo es sie gibt, Arten
     const fxBox = panel("background").createDiv({ cls: "qc-share-fxs" });

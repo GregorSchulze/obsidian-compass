@@ -11,7 +11,7 @@ const css = readFileSync(join(root, "styles.css"), "utf8");
 class Base { constructor() {} }
 const obsidian = { Plugin: Base, MarkdownRenderChild: Base, PluginSettingTab: Base, Setting: Base, Modal: Base,
   MarkdownView: Base, Notice: Base, Platform: { isMobile: false }, setIcon() {} };
-const lib = new Function("module", "require", src + "\nreturn { safeHex, inkBounds, inkChoice, inkHex, inkThemes, INK_PAIRS, shareLook, SHARE_TEXT, NOTE_DEFAULTS, THEMES };")({ exports: {} }, () => obsidian);
+const lib = new Function("module", "require", src + "\nreturn { safeHex, inkBounds, inkChoice, inkHex, inkThemes, shareThemes, INK_PAIRS, shareLook, SHARE_TEXT, NOTE_DEFAULTS, THEMES };")({ exports: {} }, () => obsidian);
 
 // Leeres RGBA-Bild mit einzelnen sichtbaren Pixeln
 const image = (w, h, dots, alpha = 255) => {
@@ -50,8 +50,7 @@ test("Vorschau: Schachbrett hell und dunkel, Effekte ausgegraut", () => {
 });
 
 test("Textfarbe aus den Farbthemen: hell die dunkle, dunkel die helle Variante", () => {
-  assert.deepEqual(lib.inkThemes(), Object.keys(lib.THEMES).filter((k) => k !== "schwarz" && k !== "mono"));
-  assert.equal(lib.inkThemes().length, 12);
+  assert.deepEqual(lib.inkThemes(), ["sand", "blau", "salbei", "lavendel", "ocker", "mokka", "aprikose", "indigo", "schiefer"]);
   assert.equal(lib.inkHex("blau", "light", {}), lib.NOTE_DEFAULTS.blauDark);
   assert.equal(lib.inkHex("blau", "dark", {}), lib.NOTE_DEFAULTS.blauLight);
   assert.equal(lib.inkHex("blau", "dark", { blauLight: "#AABBCC" }), "#aabbcc", "eigene Themenfarbe aus den Einstellungen");
@@ -79,4 +78,16 @@ test("Rost & Gold: hell Rostrot, dunkel Gold, auch freigestellt gleich", () => {
   assert.equal(lib.inkHex("rostgold", "dark", { rostgoldDark: "#000000" }), "#f0cf7a", "Einstellungen ändern das Paar nicht");
   for (const bad of ["toString", "hasOwnProperty", "rost", "gold"]) assert.equal(lib.inkChoice(bad), "", bad);
   for (const pair of Object.values(lib.INK_PAIRS)) for (const hex of [pair.light, pair.dark]) assert.equal(lib.safeHex(hex), hex);
+});
+
+test("Teilen-Dialog: ohne Teal, Mint und Rosé, als Hintergrund und als Textfarbe", () => {
+  const hidden = ["teal", "mint", "rose"];
+  for (const k of hidden) {
+    assert.ok(lib.THEMES[k], k + " bleibt als Thema für Notizköpfe und Ordner");
+    assert.ok(!lib.shareThemes("quote").includes(k), k + " nicht als Hintergrund");
+    assert.ok(!lib.inkThemes().includes(k), k + " nicht als Textfarbe");
+    assert.equal(lib.inkChoice(k), "", k + " gemerkt: wird zu Auto");
+  }
+  assert.deepEqual(lib.shareThemes("quote"), ["sand", "blau", "salbei", "lavendel", "ocker", "mokka", "aprikose", "indigo", "schiefer", "schwarz", "mono", "custom"]);
+  assert.ok(!lib.shareThemes("text").includes("custom"), "Eigene Farben nur für Zitate");
 });
