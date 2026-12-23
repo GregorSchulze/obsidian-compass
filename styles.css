@@ -152,8 +152,10 @@ body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is
 .qc-share-bar {
   flex-direction: column;
   align-items: stretch;
+  box-sizing: border-box;
   width: 100%;
   max-width: 760px;
+  min-width: 0;
   margin: 0 auto;
 }
 .qc-share-tabs {
@@ -165,6 +167,7 @@ body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is
 }
 .qc-share-modal button.qc-share-tab {
   flex: 1;
+  min-width: 0;
   height: auto;
   padding: 7px 4px;
   border: 0;
@@ -186,6 +189,9 @@ body .quote-card-previews .quote-card-preview.qc-force-light .quote-card:not(.is
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px 20px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
   padding: 5px;
   max-height: 38vh;
   overflow-y: auto;
@@ -1199,7 +1205,8 @@ body.nh-mode-auto.theme-dark .callout[data-callout="merke"] {
 }
 .qc-share-bar {
   display: flex;
-  flex-wrap: wrap;
+  /* Eine Spalte ohne Umbruch: sonst richtet sich die Breite nach dem breitesten Inhalt statt nach dem Bildschirm (iPhone) */
+  flex-wrap: nowrap;
   justify-content: center;
   gap: 10px 20px;
 }
@@ -1713,7 +1720,7 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
   grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
   gap: 6px 2px;
   width: 100%;
-  max-width: 760px;
+  min-width: 0;
 }
 .qc-share-palette-title {
   grid-column: 1 / -1;
@@ -1735,6 +1742,8 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
   background: none;
   color: inherit;
   font-size: 0.75em;
+  min-width: 0;
+  white-space: normal;
   cursor: pointer;
 }
 .qc-share-dot {
@@ -1749,9 +1758,12 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
   background: var(--qc-ink-pick, conic-gradient(#e74c3c, #f1c40f, #2ecc71, #1abc9c, #3498db, #9b59b6, #e74c3c));
 }
 .qc-share-pick-name {
+  max-width: 100%;
+  white-space: normal;
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
   opacity: 0.8;
 }
 .qc-share-pick.is-active .qc-share-dot {
@@ -1802,4 +1814,46 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
 .modal.qc-share-modal button.qc-share-tab.is-active:not(.mod-cta):not(.mod-warning):hover {
   background: var(--qc-share-color, var(--text-normal));
   color: var(--qc-share-bg, var(--background-primary));
+}
+/* Niedrige Bildschirme: Die Bildvorschau bleibt sichtbar, die Einstellungen darunter scrollen */
+.qc-share-modal .qc-share-stage {
+  min-height: 22vh;
+}
+.qc-share-modal .qc-share-bar {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.qc-share-panels {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.qc-share-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.qc-share-tabs,
+.qc-share-actions {
+  flex-shrink: 0;
+}
+/* iPhone: Spalten so breit, dass jeder Name ungetrennt passt */
+@media (max-width: 480px) {
+  .qc-share-tabs {
+    gap: 2px;
+  }
+  .qc-share-modal button.qc-share-tab {
+    flex: 1 1 auto;
+    padding: 7px 3px;
+    font-size: 0.72em;
+  }
+  .qc-share-palette {
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: 8px 0;
+  }
+  .qc-share-modal button.qc-share-pick,
+  .qc-share-pick {
+    padding: 4px 1px;
+    font-size: 0.72em;
+  }
 }

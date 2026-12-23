@@ -74,6 +74,7 @@ let lastShareTab = SHARE_TABS[0];
 let shareUid = 0;
 // Freigestellt, Zuschnitt und Textfarbe gelten bis zum Neustart für jedes weitere Teilen
 const shareLook = { cutout: false, trim: true, textColor: "" };
+let paletteSeq = 0;
 
 // Eigene Textfarbe nur als #rrggbb, alles andere zählt als „Auto“
 const safeHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : "");
@@ -683,15 +684,18 @@ class ShareModal extends Modal {
     const modes = group(panel("color"), T.lightDark);
     this.modeButtons = [["light", T.light], ["dark", T.dark]].map(([key, label]) => [key, chip(modes, label, null, () => { this.mode = key; this.render(); })]);
     // Farbpunkte mit Namen darunter, für Hintergrund (hier) und Textfarbe (Reiter Text)
+    // Die sichtbare Überschrift benennt die Gruppe (aria-labelledby): kein zusätzlicher Tooltip beim Überfahren
     const palette = (parent, title) => {
-      const box = parent.createDiv({ cls: "qc-share-palette", attr: { role: "group", "aria-label": title } });
-      box.createDiv({ cls: "qc-share-palette-title", text: title });
+      const id = "qc-share-palette-" + ++paletteSeq;
+      const box = parent.createDiv({ cls: "qc-share-palette", attr: { role: "group", "aria-labelledby": id } });
+      box.createDiv({ cls: "qc-share-palette-title", text: title, attr: { id } });
       return box;
     };
     const pickItem = (box, name, onClick) => {
       const b = box.createEl("button", { cls: "qc-share-pick" });
       b.createSpan({ cls: "qc-share-dot", attr: { "aria-hidden": "true" } });
-      b.createSpan({ cls: "qc-share-pick-name", text: name });
+      // Umbruch nur nach „/“ (Black/White) oder zwischen Wörtern, nie mitten im Wort
+      b.createSpan({ cls: "qc-share-pick-name", text: name.replace(/\//g, "/\u200b") });
       b.addEventListener("click", onClick);
       return b;
     };
