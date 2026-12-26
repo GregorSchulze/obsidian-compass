@@ -32,6 +32,10 @@ const SETTINGS_TEXT = {
     grain: "Körnung (Grain)", grainDesc: "Filmkorn auf Zitatkarten und geteilten Bildern. Beim Teilen lässt es sich je Bild anpassen.",
     grainOnDesc: "Ein- oder ausschalten.", grainAmountDesc: "Von 0 bis 10.",
     grainTypeDesc: "Nachgebildet nach echtem Film: Silberkörner in mehreren Schichten, von fein (ISO 100) bis körnig (Schwarzweiß, ISO 3200).",
+    layout: "Layout", layoutDesc: "Schrift der Zitate auf Karten und Teilen-Bildern. Avenir Next ist auf Mac und iPhone vorinstalliert. Beim Teilen lässt es sich je Bild ändern.",
+    layoutClassic: (f) => "Klassisch (" + f + ")", fontFixed: "Im Layout Avenir Next fest: Avenir Next Medium.",
+    align: "Ausrichtung", alignDesc: "Für alle Zitate. Ein einzelnes Zitat richtest du mit der Eigenschaft „align“ (left, center oder right) anders aus.",
+    alignLeft: "Linksbündig", alignCenter: "Zentriert", alignRight: "Rechtsbündig",
     card: "Karte", corners: "Ecken", cornersDesc: "Rundung der Ecken in Pixeln.", quote: "Zitat", font: "Schriftart", size: "Schriftgröße",
     sizeDesc: "Relativ zur normalen Textgröße.", weight: "Schriftdicke", lineHeight: "Zeilenabstand", markSize: "Größe des Anführungszeichens",
     markSizeDesc: "Relativ zur Schriftgröße des Zitats.", sourceLine: "Quellenzeile", uppercase: "Großbuchstaben",
@@ -101,6 +105,10 @@ const SETTINGS_TEXT = {
     grain: "Grain", grainDesc: "Film grain on quote cards and shared images. When sharing, you can adjust it per image.",
     grainOnDesc: "Turn it on or off.", grainAmountDesc: "From 0 to 10.",
     grainTypeDesc: "Modelled on real film: silver grains in several layers, from fine (ISO 100) to grainy (black and white, ISO 3200).",
+    layout: "Layout", layoutDesc: "Font of the quotes on cards and shared images. Avenir Next comes with every Mac and iPhone. When sharing, you can change it per image.",
+    layoutClassic: (f) => "Classic (" + f + ")", fontFixed: "Fixed in the Avenir Next layout: Avenir Next Medium.",
+    align: "Alignment", alignDesc: "For all quotes. To align a single quote differently, give it the property “align” (left, center or right).",
+    alignLeft: "Left", alignCenter: "Centred", alignRight: "Right",
     card: "Card", corners: "Corners", cornersDesc: "Corner radius in pixels.", quote: "Quote", font: "Font", size: "Font size",
     sizeDesc: "Relative to the normal text size.", weight: "Font weight", lineHeight: "Line height", markSize: "Size of the quotation mark",
     markSizeDesc: "Relative to the quote’s font size.", sourceLine: "Source line", uppercase: "Capital letters",
@@ -346,17 +354,23 @@ class QuoteCardSettings extends PluginSettingTab {
     // Vorschau beider Modi nebeneinander, darunter der Kontrast je Modus
     const previews = containerEl.createDiv({ cls: "quote-card-previews" });
     const infos = [];
+    const sample = {
+      author: "Michael A. Nielsen",
+      source: "Augmenting Long-term Memory",
+      url: new URL("https://augmentingcognition.com/ltm.html"),
+      quote: "Anki makes memory a choice.",
+    };
+    const sampleBoxes = [];
     for (const [mode, label] of [["light", T.light], ["dark", T.dark]]) {
       const col = previews.createDiv({ cls: "quote-card-preview qc-force-" + mode });
       col.createEl("p", { cls: "setting-item-description", text: label });
-      buildCard(col.createDiv(), {
-        author: "Michael A. Nielsen",
-        source: "Augmenting Long-term Memory",
-        url: new URL("https://augmentingcognition.com/ltm.html"),
-        quote: "Anki makes memory a choice.",
-      }, s.quoteTheme);
+      const box = col.createDiv();
+      sampleBoxes.push(box);
+      buildCard(box, sample, s.quoteTheme);
       infos.push([col.createEl("p", { cls: "setting-item-description quote-card-contrast" }), mode]);
     }
+    // Layout und Ausrichtung ändern nur die Karte: Vorschau neu zeichnen, ohne die Seite neu aufzubauen
+    const redrawSamples = () => { for (const box of sampleBoxes) buildCard(box, sample, s.quoteTheme); };
     const showContrast = () => {
       const n = s.notes;
       const themed = THEMES[s.quoteTheme];
@@ -480,9 +494,26 @@ class QuoteCardSettings extends PluginSettingTab {
     });
 
     new Setting(containerEl).setName(T.quote).setHeading();
-    font(T.font, "quoteFont");
+    const firstFamily = (safeFont(s.quoteFont) || DEFAULTS.quoteFont).split(",")[0].replace(/["']/g, "").trim();
+    let fontRow = null, weightRow = null;
+    // Im Layout Avenir Next gelten Schrift und Dicke fest; Größe und Zeilenabstand bleiben einstellbar
+    const syncFontRows = () => {
+      const fixed = layoutOf(s.quoteLayout) !== "classic";
+      for (const row of [fontRow, weightRow]) if (row) { row.setDisabled(fixed); row.settingEl.toggleClass("qc-setting-fixed", fixed); }
+      if (fontRow) fontRow.setDesc(fixed ? T.fontFixed : T.fontDesc);
+    };
+    new Setting(containerEl).setName(T.layout).setDesc(T.layoutDesc)
+      .addDropdown((d) => d.addOptions({ classic: T.layoutClassic(firstFamily || "Georgia"), avenir: "Avenir Next" })
+        .setValue(layoutOf(s.quoteLayout))
+        .onChange(async (v) => { s.quoteLayout = layoutOf(v); await save(); redrawSamples(); syncFontRows(); }));
+    new Setting(containerEl).setName(T.align).setDesc(T.alignDesc)
+      .addDropdown((d) => d.addOptions({ left: T.alignLeft, center: T.alignCenter, right: T.alignRight })
+        .setValue(alignOf(s.quoteAlign) || "left")
+        .onChange(async (v) => { s.quoteAlign = alignOf(v) || "left"; await save(); redrawSamples(); }));
+    fontRow = font(T.font, "quoteFont");
     slider(T.size, T.sizeDesc, "quoteSize", 0.6, 3, 0.05);
-    weight(T.weight, "quoteWeight");
+    weightRow = weight(T.weight, "quoteWeight");
+    syncFontRows();
     slider(T.lineHeight, "", "quoteLineHeight", 1, 2, 0.05);
     slider(T.markSize, T.markSizeDesc, "markSize", 1, 4, 0.1);
 

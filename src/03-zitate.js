@@ -2,13 +2,13 @@
 const QUOTE_TEXT = {
   de: {
     share: "Zitat teilen", none: (folder) => "Noch keine Zitate in „" + folder + "“.", today: "Zitat des Tages",
-    notFound: (link) => "Zitat „" + link + "“ nicht gefunden.", editTitle: "Klicken, um das Zitat zu ändern. Enter macht einen Zeilenumbruch, fertig mit Klick daneben oder ⌘/Strg + Enter.", editAria: "Zitat, zum Ändern anklicken",
+    notFound: (link) => "Zitat „" + link + "“ nicht gefunden.", editTitle: "Klicken, um das Zitat zu ändern. Enter macht einen Zeilenumbruch, zweimal Enter einen Absatz. Fertig mit Klick daneben oder ⌘/Strg + Enter.", editAria: "Zitat, zum Ändern anklicken",
     nameExists: "Eine Notiz mit diesem Namen gibt es schon.", empty: "Das Zitat darf nicht leer sein.", editFailed: "Zitat konnte nicht geändert werden.",
     choose: "Zitate auswählen", prev: "Vorheriges Zitat", next: "Nächstes Zitat", resume: "Zitate wieder wechseln", pause: "Zitatwechsel anhalten",
   },
   en: {
     share: "Share quote", none: (folder) => "No quotes in “" + folder + "” yet.", today: "Quote of the day",
-    notFound: (link) => "Quote “" + link + "” not found.", editTitle: "Click to edit the quote. Enter adds a line break; click elsewhere or press ⌘/Ctrl + Enter when done.", editAria: "Quote, click to edit",
+    notFound: (link) => "Quote “" + link + "” not found.", editTitle: "Click to edit the quote. Enter adds a line break, pressing it twice starts a new paragraph. Click elsewhere or press ⌘/Ctrl + Enter when done.", editAria: "Quote, click to edit",
     nameExists: "A note with this name already exists.", empty: "The quote can’t be empty.", editFailed: "Couldn’t change the quote.",
     choose: "Choose quotes", prev: "Previous quote", next: "Next quote", resume: "Resume rotating quotes", pause: "Pause rotating quotes",
   },
@@ -92,9 +92,10 @@ class QuoteCard extends MarkdownRenderChild {
     }
     const links = this.refs.length ? this.refs : [].concat(fm.zitat || []).map(linkTarget).filter(Boolean);
     if (!links.length) {
-      buildCard(el, readCard(this.app, self), quoteTheme(self));
+      const data = readCard(this.app, self);
+      buildCard(el, data, quoteTheme(self));
       const text = el.querySelector(".quote-card-quote");
-      if (self && text) makeQuoteEditable(this.app, text, self, fm);
+      if (self && text) makeQuoteEditable(this.app, text, self, fm, data.quote);
       if (self) cardHead(el.querySelector(".quote-card"), createDiv({ cls: "quote-rotator-controls" }, (c) => c.appendChild(shareButton(this.app, self))));
       return;
     }
@@ -118,16 +119,46 @@ class QuoteCard extends MarkdownRenderChild {
 const cleanQuote = (text) => String(text || "").replace(/\r\n?/g, "\n").split("\n")
   .map((line) => line.replace(/[^\S\n]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
-// Zitattext direkt in der Karte ändern. Enter macht einen Zeilenumbruch (auch auf dem iPhone), fertig mit Klick daneben oder ⌘/Strg + Enter. Ohne Eigenschaft „quote“ wird die Notiz umbenannt (Links bleiben erhalten);
+// Stelle im Zitattext (Absätze durch eine Leerzeile getrennt) zu einer Stelle in den Absatz-Elementen der Karte
+function rawOffset(el, node, offset) {
+  const paras = Array.from(el.querySelectorAll(".quote-card-para"));
+  const r = el.ownerDocument.createRange();
+  r.setStart(el, 0);
+  try { r.setEnd(node, offset); } catch (e) { return -1; }
+  let i = paras.findIndex((p) => p === node || p.contains(node));
+  if (i < 0) i = node === el ? Math.min(offset, paras.length - 1) : paras.length - 1;
+  return r.toString().length + 2 * Math.max(0, i);
+}
+
+// Zitattext direkt in der Karte ändern. Enter macht einen Zeilenumbruch (auch auf dem iPhone), zweimal Enter einen Absatz,
+// fertig mit Klick daneben oder ⌘/Strg + Enter. Ohne Eigenschaft „quote“ wird die Notiz umbenannt (Links bleiben erhalten);
 // enthält der Text Zeichen, die Dateinamen nicht erlauben, landet er zusätzlich in „quote“.
-function makeQuoteEditable(app, el, file, fm) {
-  const original = el.textContent;
+// Angezeigt werden Absätze mit kleinem Abstand; beim Bearbeiten steht das Zitat als reiner Text da (Absatz = Leerzeile).
+function makeQuoteEditable(app, el, file, fm, quote) {
+  const original = cleanQuote(quote);
   const T = quoteText();
+  fillQuote(el, original);
   el.setAttr("contenteditable", "plaintext-only");
   el.setAttr("spellcheck", "false");
   el.setAttr("title", T.editTitle);
   el.setAttr("aria-label", T.editAria);
-  const cancel = () => { el.textContent = original; el.blur(); };
+  let editing = false, cancelled = false;
+  const cancel = () => { cancelled = true; el.blur(); };
+  // Zum Bearbeiten reinen Text einsetzen; die Schreibmarke bleibt an der Stelle, an die geklickt oder getippt wurde
+  const startEditing = () => {
+    if (editing || el.ownerDocument.activeElement !== el) return;
+    editing = true;
+    const sel = el.ownerDocument.getSelection();
+    const at = sel && sel.rangeCount && el.contains(sel.anchorNode) ? rawOffset(el, sel.anchorNode, sel.anchorOffset) : -1;
+    el.textContent = original;
+    const t = el.firstChild;
+    if (!t || !sel) return;
+    const r = el.ownerDocument.createRange();
+    r.setStart(t, at < 0 ? t.length : Math.min(at, t.length));
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  };
   el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); el.blur(); }
     if (e.key === "Escape") cancel();
@@ -138,11 +169,20 @@ function makeQuoteEditable(app, el, file, fm) {
   const stale = () => { if (el.isConnected) return false; app.keymap.popScope(scope); return true; };
   scope.register(["Mod"], "Enter", () => { if (stale()) return true; el.blur(); return false; });
   scope.register([], "Escape", () => { if (stale()) return true; cancel(); return false; });
-  el.addEventListener("focus", () => app.keymap.pushScope(scope));
+  el.addEventListener("focus", () => {
+    app.keymap.pushScope(scope);
+    // Erst nachdem der Browser die Schreibmarke gesetzt hat
+    window.setTimeout(startEditing, 0);
+  });
   el.addEventListener("blur", async () => {
     app.keymap.popScope(scope);
-    const value = cleanQuote(el.textContent);
-    if (!value || value === cleanQuote(original)) { el.textContent = original; return; }
+    const was = editing;
+    editing = false;
+    if (cancelled || !was) { cancelled = false; fillQuote(el, original); return; }
+    // innerText statt textContent: Safari auf dem iPhone legt Zeilenumbrüche teils als <br> oder <div> an
+    const value = cleanQuote(el.innerText);
+    if (!value || value === original) { fillQuote(el, original); return; }
+    fillQuote(el, value);
     try {
       if (plain(fm.quote)) {
         await app.fileManager.processFrontMatter(file, (data) => { data.quote = value; });
@@ -154,14 +194,14 @@ function makeQuoteEditable(app, el, file, fm) {
       if (!name || app.vault.getAbstractFileByPath(target) ||
           app.vault.getMarkdownFiles().some((f) => f !== file && f.basename.toLowerCase() === name.toLowerCase())) {
         new Notice(name ? T.nameExists : T.empty);
-        el.textContent = original;
+        fillQuote(el, original);
         return;
       }
       if (name !== value) await app.fileManager.processFrontMatter(file, (data) => { data.quote = value; });
       await app.fileManager.renameFile(file, target);
     } catch (err) {
       new Notice(T.editFailed);
-      el.textContent = original;
+      fillQuote(el, original);
     }
   });
 }
@@ -173,6 +213,7 @@ function readCard(app, file) {
     author: plain(fm.author),
     source: plain(fm.source),
     place: plain(fmGet(fm, "stelle")),
+    align: alignOf(fmGet(fm, "ausrichtung")),
     url: safeLink(fm.link),
     quote: plain(fm.quote) || (file ? file.basename : ""),
     translation: plain(fmGet(fm, "übersetzung")),
@@ -306,7 +347,7 @@ class QuoteRotator extends MarkdownRenderChild {
     if (!this.current) return;
     const card = this.slide.querySelector(".quote-card");
     if (!card) return;
-    card.className = "quote-card is-" + quoteTheme(this.current);
+    card.className = cardClass(quoteTheme(this.current), readCard(this.app, this.current));
   }
 
   // Nach einem Klick auf einen Pfeil zählt die Wartezeit bis zum nächsten Wechsel neu

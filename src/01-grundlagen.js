@@ -24,6 +24,10 @@ const DEFAULTS = {
   sourceWeight: "400",
   sourceUppercase: true,
   quoteTheme: "blau",
+  // Layout der Zitate: "classic" (Schrift aus den Einstellungen) oder "avenir" (Avenir Next Medium)
+  quoteLayout: "classic",
+  // Ausrichtung aller Zitate: "left", "center" oder "right"; einzelne Zitate mit der Eigenschaft „align“
+  quoteAlign: "left",
   // Körnung (Grain) auf Zitatkarten und Teilen-Bildern, wie bei Kada Cam: an/aus, Stärke 0–10, Körnung
   grainOn: true,
   grainAmount: 7,
@@ -76,6 +80,29 @@ const plain = (v) => {
   if (v == null) return "";
   return String(v).trim().replace(/^\[\[|\]\]$/g, "").split("|").pop().trim();
 };
+
+// Layout und Ausrichtung der Zitatkarten, nur bekannte Werte
+const QUOTE_LAYOUTS = ["classic", "avenir"];
+const layoutOf = (v) => (QUOTE_LAYOUTS.includes(v) ? v : "classic");
+const ALIGN_WORDS = { left: "left", links: "left", linksbündig: "left", center: "center", centre: "center", centered: "center", mitte: "center",
+  mittig: "center", zentriert: "center", right: "right", rechts: "right", rechtsbündig: "right" };
+const alignOf = (v) => {
+  const k = plain(v).toLowerCase();
+  return Object.prototype.hasOwnProperty.call(ALIGN_WORDS, k) ? ALIGN_WORDS[k] : "";
+};
+// Klassen der Karte: Farbthema, dazu Layout und Ausrichtung (aus dem Zitat, sonst aus den Einstellungen)
+function cardClass(theme, data) {
+  const s = PLUGIN ? PLUGIN.settings : DEFAULTS;
+  const layout = layoutOf((data && data.layout) || s.quoteLayout);
+  const align = alignOf(data && data.align) || alignOf(s.quoteAlign) || "left";
+  return "quote-card is-" + (theme || "custom") + (layout !== "classic" ? " is-layout-" + layout : "") + (align !== "left" ? " is-align-" + align : "");
+}
+// Absätze: eine Leerzeile trennt sie; einzelne Zeilenumbrüche bleiben Umbrüche im Absatz
+const quoteParas = (text) => String(text == null ? "" : text).split(/\n[^\S\n]*\n\s*/);
+function fillQuote(el, quote) {
+  el.empty();
+  for (const p of quoteParas(quote)) el.createSpan({ cls: "quote-card-para", text: p });
+}
 
 const safeLink = (v) => {
   const s = plain(v);
@@ -573,7 +600,8 @@ const contrast = (a, b) => {
 
 // Eigenschaften auf Deutsch oder Englisch: Compass liest beide Namen, z. B. „kernaussage“ oder „summary“
 const PROP_EN = { vorlage: "template", kernaussage: "summary", teilen: "share", geteilt: "shared", thema: "topic", stelle: "location",
-  "übersetzung": "translation", bewertung: "rating", notiz: "comment", quellen: "sources", bezug: "about", art: "kind", farbe: "color" };
+  "übersetzung": "translation", bewertung: "rating", notiz: "comment", quellen: "sources", bezug: "about", art: "kind", farbe: "color",
+  ausrichtung: "align" };
 const fmGet = (fm, key) => {
   if (!fm) return undefined;
   if (fm[key] !== undefined) return fm[key];
@@ -622,9 +650,10 @@ function quoteTheme(file) {
   return theme === "custom" || THEMES[theme] ? theme : "custom";
 }
 
-function buildCard(el, { author, source, place, url, quote, translation }, theme) {
+function buildCard(el, data, theme) {
+  const { author, source, place, url, quote, translation } = data;
   el.empty();
-  const card = el.createDiv({ cls: "quote-card is-" + (theme || "custom") });
+  const card = el.createDiv({ cls: cardClass(theme, data) });
   // Ebene für den Verlauf; Staub je Karte an anderer Stelle der Kachel
   card.createDiv({ cls: "quote-card-fx", attr: { "aria-hidden": "true" } });
   const pos = dustPos(quote);
@@ -647,7 +676,7 @@ function buildCard(el, { author, source, place, url, quote, translation }, theme
   }
   const q = card.createEl("p", { cls: "quote-card-text" });
   q.createSpan({ cls: "quote-card-mark", text: "“", attr: { "aria-hidden": "true" } });
-  q.createSpan({ cls: "quote-card-quote", text: quote });
+  fillQuote(q.createSpan({ cls: "quote-card-quote" }), quote);
   if (translation) card.createEl("p", { cls: "quote-card-translation", text: translation, attr: { lang: uiLang() } });
 }
 

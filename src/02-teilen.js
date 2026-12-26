@@ -20,7 +20,7 @@ const SHARE_TEXT = {
     format: "Format", lightDark: "Hell oder dunkel", light: "Hell", dark: "Dunkel", safezone: "Safezone",
     safezoneTitle: "Zeigt, was Instagram überdeckt oder abschneidet. Nur in der Vorschau, nie im Bild.", theme: "Farbthema", custom: "Eigene Farben",
     controls: "Bild anpassen", tabs: { format: "Format", color: "Farbe", text: "Text", position: "Position" }, size: "Größe",
-    text: "Text", centered: "Zentriert", frame: "Rahmen", position: "Position",
+    text: "Text", centered: "Zentriert", frame: "Rahmen", position: "Position", align: "Ausrichtung", alignLeft: "Linksbündig", alignRight: "Rechtsbündig", layout: "Schrift",
     up: "Text nach oben", middle: "Mitte", middleAria: "Text mittig", down: "Text nach unten", edit: "Text bearbeiten",
     actions: "Aktionen", share: "Teilen", copy: "Kopieren", save: "Speichern", fullscreen: "Vollbild", close: "Schließen",
     page: (i, n) => "Bild " + i + " von " + n,
@@ -46,7 +46,7 @@ const SHARE_TEXT = {
     format: "Format", lightDark: "Light or dark", light: "Light", dark: "Dark", safezone: "Safe zone",
     safezoneTitle: "Shows what Instagram covers or crops. Only in the preview, never in the image.", theme: "Colour theme", custom: "Custom colours",
     controls: "Adjust image", tabs: { format: "Format", color: "Colour", text: "Text", position: "Position" }, size: "Size",
-    text: "Text", centered: "Centred", frame: "Frame", position: "Position",
+    text: "Text", centered: "Centred", frame: "Frame", position: "Position", align: "Alignment", alignLeft: "Align left", alignRight: "Align right", layout: "Font",
     up: "Move text up", middle: "Middle", middleAria: "Centre text vertically", down: "Move text down", edit: "Edit text",
     actions: "Actions", share: "Share", copy: "Copy", save: "Save", fullscreen: "Full screen", close: "Close",
     page: (i, n) => "Image " + i + " of " + n,
@@ -197,7 +197,7 @@ function wrapText(ctx, text, maxWidth) {
 }
 
 // Bild(er) zum Teilen zeichnen. opts: signature, guides (Safezone markieren), offset (-1 oben … 1 unten),
-// scale (Schriftgröße, 0,4–1,6), align ("left" | "center"), frame (feiner Rahmen),
+// scale (Schriftgröße, 0,4–1,6), align ("left" | "center" | "right"), frame (feiner Rahmen),
 // fx (Grain, Verlauf, Kratzer & Staub; Schlüssel wie in den Einstellungen, sonst gelten diese),
 // cutout (freigestellt: kein Hintergrund, transparent), trim (freigestellt eng um den Text zuschneiden), textColor (#rrggbb, sonst Farbe des Themes).
 // Passt der Text nicht mehr gut lesbar auf ein Bild, verteilt er sich auf mehrere Bilder (Karussell) statt gekürzt zu werden.
@@ -208,6 +208,9 @@ async function drawShareImages(data, style, format, opts) {
   const { w, h, safe } = fmt;
   const scale = clampNum(opts.scale, SHARE_SCALE.min, SHARE_SCALE.max, 1);
   const center = opts.align === "center";
+  const right = opts.align === "right";
+  // Linke Kante einer Zeile mit dieser Breite, je nach Ausrichtung
+  const startX = (width) => (center ? (w - width) / 2 : right ? w - pad - width : pad);
   const ctx = activeDocument.createElement("canvas").getContext("2d");
   const font = (weight, size, family, italic) => (italic ? "italic " : "") + weight + " " + Math.round(size) + "px " + family;
   const spacing = (px) => { if ("letterSpacing" in ctx) ctx.letterSpacing = px; };
@@ -294,11 +297,15 @@ async function drawShareImages(data, style, format, opts) {
       const qf = font(style.quoteWeight, sz, style.quoteFont);
       ctx.font = qf;
       spacing(qSpacing);
-      for (const line of wrapText(ctx, data.quote, maxW)) {
-        const t0 = yy;
-        yy += sz * lh;
-        out.push({ text: line, font: qf, y: yy - sz * (lh - 1) / 2, t0, t1: yy, base: "alphabetic", spacing: qSpacing });
-      }
+      // Absätze mit kleinem Abstand wie auf der Karte (0,7 der Schriftgröße) statt einer ganzen Leerzeile
+      quoteParas(data.quote).forEach((text, para) => {
+        if (para) yy += sz * 0.7;
+        for (const line of wrapText(ctx, text, maxW)) {
+          const t0 = yy;
+          yy += sz * lh;
+          out.push({ text: line, font: qf, y: yy - sz * (lh - 1) / 2, t0, t1: yy, base: "alphabetic", spacing: qSpacing, para });
+        }
+      });
       if (data.translation) {
         yy += sz * 0.5;
         const tf = font(style.quoteWeight, sz * trRatio, style.quoteFont, true);
@@ -401,7 +408,7 @@ async function drawShareImages(data, style, format, opts) {
     let y = safe.top;
     for (const line of srcLines) {
       y += srcSize * 1.5;
-      c.fillText(line, center ? (w - c.measureText(line).width) / 2 : pad, y);
+      c.fillText(line, startX(c.measureText(line).width), y);
     }
     // Sichtbare Schrift (Tinte) messen, Zeilen ausrichten
     let inkTop = Infinity, inkBottom = -Infinity;
@@ -411,7 +418,9 @@ async function drawShareImages(data, style, format, opts) {
       const ascent = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : parseFloat(op.font) * 0.75;
       const descent = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : parseFloat(op.font) * 0.2;
       const left = m.actualBoundingBoxLeft > 0 ? m.actualBoundingBoxLeft : 0;
-      const x = center ? (w - m.width) / 2 : pad + left;
+      // Rechtsbündig an der sichtbaren Schrift ausrichten, ohne den Leerraum nach dem letzten Zeichen
+      const inkRight = m.actualBoundingBoxRight > 0 ? m.actualBoundingBoxRight : m.width;
+      const x = center ? (w - m.width) / 2 : right ? w - pad - inkRight : pad + left;
       if (op.text) {
         inkTop = Math.min(inkTop, op.y - ascent);
         inkBottom = Math.max(inkBottom, op.y + descent);
@@ -448,7 +457,7 @@ async function drawShareImages(data, style, format, opts) {
     const footY = trim ? Math.round(inkBottom + shift + srcSize * 2.2) : h - safe.bottom - Math.round(srcSize * 0.3);
     if (sigText) {
       const sig = style.upper ? sigText.toUpperCase() : sigText;
-      c.fillText(sig, center && !paged ? (w - c.measureText(sig).width) / 2 : pad, footY);
+      c.fillText(sig, paged ? pad : startX(c.measureText(sig).width), footY);
     }
     if (paged) {
       const num = (index + 1) + " / " + pages.length;
@@ -574,7 +583,10 @@ class ShareModal extends Modal {
     this.showGuides = true;
     this.offset = 0;
     this.scale = 1;
-    this.align = "left";
+    // Ausrichtung: vom Zitat (Eigenschaft „align“), sonst aus den Einstellungen; Fließtext linksbündig
+    this.align = this.kind === "quote" ? alignOf(this.data.align) || alignOf(plugin.settings.quoteAlign) || "left" : "left";
+    // Schrift der Zitate: Layout aus den Einstellungen, im Dialog je Bild änderbar
+    this.layout = layoutOf(plugin.settings.quoteLayout);
     this.frame = false;
     this.page = 0;
     this.blobs = [];
@@ -755,8 +767,24 @@ class ShareModal extends Modal {
       this.sizeValue.setText(Math.round(this.scale * 100) + " %");
       this.renderSoon();
     });
+    // Zitate: Schrift wie Layout 1 (Schrift aus den Einstellungen) oder Layout 2 (Avenir Next)
+    this.layoutButtons = [];
+    if (this.kind === "quote") {
+      const layouts = group(panel("text"), T.layout);
+      const firstFamily = (safeFont(this.plugin.settings.quoteFont) || DEFAULTS.quoteFont).split(",")[0].replace(/["']/g, "").trim();
+      this.layoutButtons = [["classic", firstFamily || "Georgia"], ["avenir", "Avenir Next"]]
+        .map(([key, name]) => [key, chip(layouts, name, null, () => { this.layout = key; this.render(); })]);
+      panel("text").insertBefore(layouts, size);
+    }
     const look = group(panel("text"), T.text);
-    this.alignButton = chip(look, T.centered, null, () => { this.align = this.align === "center" ? "left" : "center"; this.render(); });
+    // Ausrichtung als Symbole: linksbündig, zentriert, rechtsbündig
+    this.alignButtons = [["left", "align-left", T.alignLeft], ["center", "align-center", T.centered], ["right", "align-right", T.alignRight]].map(([key, icon, label]) => {
+      const b = chip(look, "", label, () => { this.align = key; this.render(); });
+      b.addClass("qc-share-chip-icon");
+      b.setAttr("title", label);
+      setIcon(b, icon);
+      return [key, b];
+    });
     this.frameButton = chip(look, T.frame, null, () => { this.frame = !this.frame; this.render(); });
     this.sourceButton = chip(look, this.kind === "text" ? T.title : T.source, null, () => { this.showSource = !this.showSource; this.render(); });
     // Textfarbe: Auto (wie das Theme), Weiß, Schwarz, die Farbthemen oder eine eigene Farbe
@@ -899,16 +927,18 @@ class ShareModal extends Modal {
     }
     mark(this.sourceButton, this.showSource);
     mark(this.guideButton, this.showGuides);
-    mark(this.alignButton, this.align === "center");
+    for (const [k, b] of this.alignButtons) mark(b, k === this.align);
+    for (const [k, b] of this.layoutButtons) mark(b, k === this.layout);
     mark(this.frameButton, this.frame);
     this.centerButton.toggleClass("is-active", this.offset === 0);
+    const look = Object.assign({}, this.data, { layout: this.layout });
     for (const [k, b] of this.themeButtons) {
       mark(b, k === this.theme);
-      const st = shareStyle(this.data, k, this.mode);
+      const st = shareStyle(look, k, this.mode);
       b.style.setProperty("--qc-swatch-bg", st.bg);
       b.style.setProperty("--qc-swatch-fg", st.color);
     }
-    const style = shareStyle(this.data, this.theme, this.mode);
+    const style = shareStyle(look, this.theme, this.mode);
     this.modalEl.style.setProperty("--qc-share-bg", style.bg);
     this.modalEl.style.setProperty("--qc-share-color", style.color);
     // Textfarben: Punkte in der Farbe, die sie in diesem Modus haben; Auto zeigt die Farbe des Themes

@@ -1857,3 +1857,68 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
     font-size: 0.72em;
   }
 }
+/* Layout 2: Avenir Next Medium. Auf Mac und iPhone vorinstalliert, nichts wird geladen.
+   Über den Familiennamen allein findet Obsidian nur den normalen Schnitt, darum jeder Schnitt einzeln. */
+@font-face { font-family: "Compass Avenir"; font-style: normal; font-weight: 400; src: local("Avenir Next Regular"), local("AvenirNext-Regular"); }
+@font-face { font-family: "Compass Avenir"; font-style: normal; font-weight: 500; src: local("Avenir Next Medium"), local("AvenirNext-Medium"); }
+@font-face { font-family: "Compass Avenir"; font-style: normal; font-weight: 600; src: local("Avenir Next Demi Bold"), local("AvenirNext-DemiBold"); }
+@font-face { font-family: "Compass Avenir"; font-style: normal; font-weight: 700; src: local("Avenir Next Bold"), local("AvenirNext-Bold"); }
+@font-face { font-family: "Compass Avenir"; font-style: italic; font-weight: 400; src: local("Avenir Next Italic"), local("AvenirNext-Italic"); }
+@font-face { font-family: "Compass Avenir"; font-style: italic; font-weight: 500; src: local("Avenir Next Medium Italic"), local("AvenirNext-MediumItalic"); }
+.quote-card.is-layout-avenir .quote-card-text,
+.quote-card.is-layout-avenir .quote-card-translation {
+  font-family: "Compass Avenir", "Avenir Next", Avenir, "Helvetica Neue", sans-serif;
+  font-weight: 500;
+}
+.quote-card.is-layout-avenir .quote-card-text {
+  /* Avenir wirkt bei gleicher Größe größer als Georgia */
+  font-size: calc(var(--qc-quote-size, 1.8em) * 0.9);
+  letter-spacing: -0.005em;
+}
+/* Absätze im Zitat: kleiner Abstand statt einer ganzen Leerzeile (im Teilen-Bild gleich) */
+.quote-card .quote-card-para {
+  display: block;
+}
+.quote-card .quote-card-para + .quote-card-para {
+  margin-top: 0.7em;
+}
+/* Ausrichtung: zentriert oder rechtsbündig, mit Anführungszeichen, Übersetzung und Quellenzeile */
+.quote-card.is-align-center .quote-card-text,
+.quote-card.is-align-center .quote-card-translation,
+.quote-card.is-align-center .quote-card-kicker,
+.quote-card.is-align-center .quote-card-source {
+  text-align: center;
+}
+.quote-card.is-align-right .quote-card-text,
+.quote-card.is-align-right .quote-card-translation,
+.quote-card.is-align-right .quote-card-kicker,
+.quote-card.is-align-right .quote-card-source {
+  text-align: right;
+}
+/* Kopfzeile: rechtsbündig Quelle rechts und Knöpfe links; zentriert Quelle in der Mitte, Knöpfe rechts */
+.quote-card.is-align-right .quote-card-head {
+  flex-direction: row-reverse;
+}
+.quote-card.is-align-center .quote-card-head {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(min-content, 1fr);
+}
+.quote-card.is-align-center .quote-card-head > :first-child {
+  grid-column: 2;
+}
+.quote-card.is-align-center .quote-card-head > :last-child {
+  grid-column: 3;
+  justify-self: end;
+}
+/* Teilen-Dialog: Ausrichtung als Symbole */
+.qc-share-modal button.qc-share-chip.qc-share-chip-icon {
+  padding: 6px 11px;
+}
+.qc-share-chip-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+/* Einstellungen: Schrift und Dicke, solange das Layout sie festlegt */
+.qc-setting-fixed {
+  opacity: 0.55;
+}
