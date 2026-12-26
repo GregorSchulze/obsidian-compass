@@ -2,6 +2,7 @@
 .quote-card {
   background: var(--qc-bg-light, #9ab4e0);
   color: var(--qc-color-light, #222);
+  --qc-meta: var(--qc-meta-light, 0.75);
   padding: 2em 2.25em 2.25em;
   border-radius: var(--qc-radius, 12px);
   margin: 0 0 1.5em;
@@ -308,6 +309,7 @@ body.qc-mode-dark .quote-card,
 body.qc-mode-auto.theme-dark .quote-card {
   background: var(--qc-bg-dark, #2c3e5c);
   color: var(--qc-color-dark, #eceae3);
+  --qc-meta: var(--qc-meta-dark, 0.75);
 }
 .quote-card p {
   margin: 0;
@@ -437,10 +439,12 @@ body.qc-mode-auto.theme-dark .quote-card {
 body .quote-card-previews .quote-card-preview.qc-force-light .quote-card {
   background: var(--qc-bg-light, #9ab4e0);
   color: var(--qc-color-light, #222);
+  --qc-meta: var(--qc-meta-light, 0.75);
 }
 body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card {
   background: var(--qc-bg-dark, #2c3e5c);
   color: var(--qc-color-dark, #eceae3);
+  --qc-meta: var(--qc-meta-dark, 0.75);
 }
 .quote-card-previews p.setting-item-description {
   margin: 0 0 0.4em;
@@ -667,31 +671,33 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card {
    Alle Werte kommen aus Einstellungen → Compass → Notizen. */
 .note-header {
   --nh-bg: var(--nh-sand-light, #e3d9c6);
+  --nh-meta: var(--nh-sand-meta-light, 0.75);
   margin: 0 0 2.2em;
   padding: 1.6em 2em 1.8em;
   border-radius: var(--nh-radius, 12px);
   background: var(--nh-bg);
   color: var(--nh-text-light, #222);
 }
-.note-header.is-blau { --nh-bg: var(--nh-blau-light, #9ab4e0); }
-.note-header.is-salbei { --nh-bg: var(--nh-salbei-light, #c6d3bd); }
-.note-header.is-rose { --nh-bg: var(--nh-rose-light, #e8cfc8); }
-.note-header.is-lavendel { --nh-bg: var(--nh-lavendel-light, #d4cde6); }
+.note-header.is-blau { --nh-bg: var(--nh-blau-light, #9ab4e0); --nh-meta: var(--nh-blau-meta-light, 0.75); }
+.note-header.is-salbei { --nh-bg: var(--nh-salbei-light, #c6d3bd); --nh-meta: var(--nh-salbei-meta-light, 0.75); }
+.note-header.is-rose { --nh-bg: var(--nh-rose-light, #e8cfc8); --nh-meta: var(--nh-rose-meta-light, 0.75); }
+.note-header.is-lavendel { --nh-bg: var(--nh-lavendel-light, #d4cde6); --nh-meta: var(--nh-lavendel-meta-light, 0.75); }
 
 /* Dunkel: fest eingestellt oder automatisch, wenn Obsidian dunkel ist */
 body.nh-mode-dark .note-header,
 body.nh-mode-auto.theme-dark .note-header {
   --nh-bg: var(--nh-sand-dark, #4a4232);
+  --nh-meta: var(--nh-sand-meta-dark, 0.75);
   color: var(--nh-text-dark, #eceae3);
 }
 body.nh-mode-dark .note-header.is-blau,
-body.nh-mode-auto.theme-dark .note-header.is-blau { --nh-bg: var(--nh-blau-dark, #2c3e5c); }
+body.nh-mode-auto.theme-dark .note-header.is-blau { --nh-bg: var(--nh-blau-dark, #2c3e5c); --nh-meta: var(--nh-blau-meta-dark, 0.75); }
 body.nh-mode-dark .note-header.is-salbei,
-body.nh-mode-auto.theme-dark .note-header.is-salbei { --nh-bg: var(--nh-salbei-dark, #34433a); }
+body.nh-mode-auto.theme-dark .note-header.is-salbei { --nh-bg: var(--nh-salbei-dark, #34433a); --nh-meta: var(--nh-salbei-meta-dark, 0.75); }
 body.nh-mode-dark .note-header.is-rose,
-body.nh-mode-auto.theme-dark .note-header.is-rose { --nh-bg: var(--nh-rose-dark, #4d3632); }
+body.nh-mode-auto.theme-dark .note-header.is-rose { --nh-bg: var(--nh-rose-dark, #4d3632); --nh-meta: var(--nh-rose-meta-dark, 0.75); }
 body.nh-mode-dark .note-header.is-lavendel,
-body.nh-mode-auto.theme-dark .note-header.is-lavendel { --nh-bg: var(--nh-lavendel-dark, #3b3550); }
+body.nh-mode-auto.theme-dark .note-header.is-lavendel { --nh-bg: var(--nh-lavendel-dark, #3b3550); --nh-meta: var(--nh-lavendel-meta-dark, 0.75); }
 
 .note-header-row {
   display: flex;
@@ -713,7 +719,7 @@ body.nh-mode-auto.theme-dark .note-header.is-lavendel { --nh-bg: var(--nh-lavend
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
 .note-header .note-header-title {
-  margin: 0.45em 0 0.3em;
+  margin: 0.38em 0 0.35em;
   font-family: var(--nh-title-font, "Instrument Serif", Georgia, serif);
   font-size: var(--nh-title-size, 2.5em);
   font-weight: var(--nh-title-weight, 400);
@@ -797,16 +803,16 @@ body.nh-mode-auto.theme-dark .note-header.is-lavendel { --nh-bg: var(--nh-lavend
 .nh-previews p.setting-item-description {
   margin: 0 0 0.4em;
 }
-body .nh-previews .nh-force-light .note-header { --nh-bg: var(--nh-sand-light, #e3d9c6); color: var(--nh-text-light, #222); }
-body .nh-previews .nh-force-light .note-header.is-blau { --nh-bg: var(--nh-blau-light, #9ab4e0); }
-body .nh-previews .nh-force-light .note-header.is-salbei { --nh-bg: var(--nh-salbei-light, #c6d3bd); }
-body .nh-previews .nh-force-light .note-header.is-rose { --nh-bg: var(--nh-rose-light, #e8cfc8); }
-body .nh-previews .nh-force-light .note-header.is-lavendel { --nh-bg: var(--nh-lavendel-light, #d4cde6); }
-body .nh-previews .nh-force-dark .note-header { --nh-bg: var(--nh-sand-dark, #4a4232); color: var(--nh-text-dark, #eceae3); }
-body .nh-previews .nh-force-dark .note-header.is-blau { --nh-bg: var(--nh-blau-dark, #2c3e5c); }
-body .nh-previews .nh-force-dark .note-header.is-salbei { --nh-bg: var(--nh-salbei-dark, #34433a); }
-body .nh-previews .nh-force-dark .note-header.is-rose { --nh-bg: var(--nh-rose-dark, #4d3632); }
-body .nh-previews .nh-force-dark .note-header.is-lavendel { --nh-bg: var(--nh-lavendel-dark, #3b3550); }
+body .nh-previews .nh-force-light .note-header { --nh-bg: var(--nh-sand-light, #e3d9c6); color: var(--nh-text-light, #222); --nh-meta: var(--nh-sand-meta-light, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-blau { --nh-bg: var(--nh-blau-light, #9ab4e0); --nh-meta: var(--nh-blau-meta-light, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-salbei { --nh-bg: var(--nh-salbei-light, #c6d3bd); --nh-meta: var(--nh-salbei-meta-light, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-rose { --nh-bg: var(--nh-rose-light, #e8cfc8); --nh-meta: var(--nh-rose-meta-light, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-lavendel { --nh-bg: var(--nh-lavendel-light, #d4cde6); --nh-meta: var(--nh-lavendel-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header { --nh-bg: var(--nh-sand-dark, #4a4232); color: var(--nh-text-dark, #eceae3); --nh-meta: var(--nh-sand-meta-dark, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-blau { --nh-bg: var(--nh-blau-dark, #2c3e5c); --nh-meta: var(--nh-blau-meta-dark, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-salbei { --nh-bg: var(--nh-salbei-dark, #34433a); --nh-meta: var(--nh-salbei-meta-dark, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-rose { --nh-bg: var(--nh-rose-dark, #4d3632); --nh-meta: var(--nh-rose-meta-dark, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-lavendel { --nh-bg: var(--nh-lavendel-dark, #3b3550); --nh-meta: var(--nh-lavendel-meta-dark, 0.75); }
 .nh-contrast {
   margin: 0 0 1.5em;
 }
@@ -874,31 +880,31 @@ body .nh-previews .nh-force-dark .note-header.is-lavendel { --nh-bg: var(--nh-la
 }
 
 /* Zitatkarten in den Farbthemen der Notizen (Standard-Thema oder Kategorie). „is-custom“ nutzt die eigenen Farben. */
-.quote-card.is-sand { background: var(--nh-sand-light); color: var(--nh-text-light, #222); }
-.quote-card.is-blau { background: var(--nh-blau-light); color: var(--nh-text-light, #222); }
-.quote-card.is-salbei { background: var(--nh-salbei-light); color: var(--nh-text-light, #222); }
-.quote-card.is-rose { background: var(--nh-rose-light); color: var(--nh-text-light, #222); }
-.quote-card.is-lavendel { background: var(--nh-lavendel-light); color: var(--nh-text-light, #222); }
+.quote-card.is-sand { background: var(--nh-sand-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-sand-meta-light, 0.75); }
+.quote-card.is-blau { background: var(--nh-blau-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-blau-meta-light, 0.75); }
+.quote-card.is-salbei { background: var(--nh-salbei-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-salbei-meta-light, 0.75); }
+.quote-card.is-rose { background: var(--nh-rose-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-rose-meta-light, 0.75); }
+.quote-card.is-lavendel { background: var(--nh-lavendel-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-lavendel-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-sand,
-body.qc-mode-auto.theme-dark .quote-card.is-sand { background: var(--nh-sand-dark); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-sand { background: var(--nh-sand-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-sand-meta-dark, 0.75); }
 body.qc-mode-dark .quote-card.is-blau,
-body.qc-mode-auto.theme-dark .quote-card.is-blau { background: var(--nh-blau-dark); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-blau { background: var(--nh-blau-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-blau-meta-dark, 0.75); }
 body.qc-mode-dark .quote-card.is-salbei,
-body.qc-mode-auto.theme-dark .quote-card.is-salbei { background: var(--nh-salbei-dark); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-salbei { background: var(--nh-salbei-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-salbei-meta-dark, 0.75); }
 body.qc-mode-dark .quote-card.is-rose,
-body.qc-mode-auto.theme-dark .quote-card.is-rose { background: var(--nh-rose-dark); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-rose { background: var(--nh-rose-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-rose-meta-dark, 0.75); }
 body.qc-mode-dark .quote-card.is-lavendel,
-body.qc-mode-auto.theme-dark .quote-card.is-lavendel { background: var(--nh-lavendel-dark); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-sand { background: var(--nh-sand-light); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-sand { background: var(--nh-sand-dark); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-blau { background: var(--nh-blau-light); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-blau { background: var(--nh-blau-dark); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-salbei { background: var(--nh-salbei-light); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-salbei { background: var(--nh-salbei-dark); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-rose { background: var(--nh-rose-light); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-rose { background: var(--nh-rose-dark); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-lavendel { background: var(--nh-lavendel-light); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-lavendel { background: var(--nh-lavendel-dark); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-lavendel { background: var(--nh-lavendel-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-lavendel-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-sand { background: var(--nh-sand-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-sand-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-sand { background: var(--nh-sand-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-sand-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-blau { background: var(--nh-blau-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-blau-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-blau { background: var(--nh-blau-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-blau-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-salbei { background: var(--nh-salbei-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-salbei-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-salbei { background: var(--nh-salbei-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-salbei-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-rose { background: var(--nh-rose-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-rose-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-rose { background: var(--nh-rose-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-rose-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-lavendel { background: var(--nh-lavendel-light); color: var(--nh-text-light, #222); --qc-meta: var(--nh-lavendel-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-lavendel { background: var(--nh-lavendel-dark); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-lavendel-meta-dark, 0.75); }
 
 /* Zitattext in der eigenen Zitat-Notiz direkt bearbeitbar */
 .quote-card .quote-card-quote[contenteditable] {
@@ -914,60 +920,60 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-laven
 }
 
 /* Themen Mint und Ocker: Kontrast hell 11,1 : 1, dunkel 9,1 bzw. 8,6 : 1 */
-.note-header.is-mint { --nh-bg: var(--nh-mint-light, #c3ddd3); }
+.note-header.is-mint { --nh-bg: var(--nh-mint-light, #c3ddd3); --nh-meta: var(--nh-mint-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-mint,
-body.nh-mode-auto.theme-dark .note-header.is-mint { --nh-bg: var(--nh-mint-dark, #25423b); }
-body .nh-previews .nh-force-light .note-header.is-mint { --nh-bg: var(--nh-mint-light, #c3ddd3); }
-body .nh-previews .nh-force-dark .note-header.is-mint { --nh-bg: var(--nh-mint-dark, #25423b); }
-.quote-card.is-mint { background: var(--nh-mint-light, #c3ddd3); color: var(--nh-text-light, #222); }
+body.nh-mode-auto.theme-dark .note-header.is-mint { --nh-bg: var(--nh-mint-dark, #25423b); --nh-meta: var(--nh-mint-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-mint { --nh-bg: var(--nh-mint-light, #c3ddd3); --nh-meta: var(--nh-mint-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-mint { --nh-bg: var(--nh-mint-dark, #25423b); --nh-meta: var(--nh-mint-meta-dark, 0.75); }
+.quote-card.is-mint { background: var(--nh-mint-light, #c3ddd3); color: var(--nh-text-light, #222); --qc-meta: var(--nh-mint-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-mint,
-body.qc-mode-auto.theme-dark .quote-card.is-mint { background: var(--nh-mint-dark, #25423b); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-mint { background: var(--nh-mint-light, #c3ddd3); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-mint { background: var(--nh-mint-dark, #25423b); color: var(--nh-text-dark, #eceae3); }
-.note-header.is-ocker { --nh-bg: var(--nh-ocker-light, #e8d7a6); }
+body.qc-mode-auto.theme-dark .quote-card.is-mint { background: var(--nh-mint-dark, #25423b); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-mint-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-mint { background: var(--nh-mint-light, #c3ddd3); color: var(--nh-text-light, #222); --qc-meta: var(--nh-mint-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-mint { background: var(--nh-mint-dark, #25423b); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-mint-meta-dark, 0.75); }
+.note-header.is-ocker { --nh-bg: var(--nh-ocker-light, #e8d7a6); --nh-meta: var(--nh-ocker-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-ocker,
-body.nh-mode-auto.theme-dark .note-header.is-ocker { --nh-bg: var(--nh-ocker-dark, #4a3f22); }
-body .nh-previews .nh-force-light .note-header.is-ocker { --nh-bg: var(--nh-ocker-light, #e8d7a6); }
-body .nh-previews .nh-force-dark .note-header.is-ocker { --nh-bg: var(--nh-ocker-dark, #4a3f22); }
-.quote-card.is-ocker { background: var(--nh-ocker-light, #e8d7a6); color: var(--nh-text-light, #222); }
+body.nh-mode-auto.theme-dark .note-header.is-ocker { --nh-bg: var(--nh-ocker-dark, #4a3f22); --nh-meta: var(--nh-ocker-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-ocker { --nh-bg: var(--nh-ocker-light, #e8d7a6); --nh-meta: var(--nh-ocker-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-ocker { --nh-bg: var(--nh-ocker-dark, #4a3f22); --nh-meta: var(--nh-ocker-meta-dark, 0.75); }
+.quote-card.is-ocker { background: var(--nh-ocker-light, #e8d7a6); color: var(--nh-text-light, #222); --qc-meta: var(--nh-ocker-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-ocker,
-body.qc-mode-auto.theme-dark .quote-card.is-ocker { background: var(--nh-ocker-dark, #4a3f22); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-ocker { background: var(--nh-ocker-light, #e8d7a6); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-ocker { background: var(--nh-ocker-dark, #4a3f22); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-ocker { background: var(--nh-ocker-dark, #4a3f22); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-ocker-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-ocker { background: var(--nh-ocker-light, #e8d7a6); color: var(--nh-text-light, #222); --qc-meta: var(--nh-ocker-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-ocker { background: var(--nh-ocker-dark, #4a3f22); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-ocker-meta-dark, 0.75); }
 
 /* Trendfarben: Mokka (Pantone Farbe des Jahres 2025 „Mocha Mousse“) und Schwarz/Weiß.
    Kontrast Mokka hell 9,4 : 1, dunkel 9,5 : 1; Schwarz/Weiß hell 15,9 : 1, dunkel 15,7 : 1 */
-.note-header.is-mokka { --nh-bg: var(--nh-mokka-light, #d9c3b0); }
+.note-header.is-mokka { --nh-bg: var(--nh-mokka-light, #d9c3b0); --nh-meta: var(--nh-mokka-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-mokka,
-body.nh-mode-auto.theme-dark .note-header.is-mokka { --nh-bg: var(--nh-mokka-dark, #4b3529); }
-body .nh-previews .nh-force-light .note-header.is-mokka { --nh-bg: var(--nh-mokka-light, #d9c3b0); }
-body .nh-previews .nh-force-dark .note-header.is-mokka { --nh-bg: var(--nh-mokka-dark, #4b3529); }
-.quote-card.is-mokka { background: var(--nh-mokka-light, #d9c3b0); color: var(--nh-text-light, #222); }
+body.nh-mode-auto.theme-dark .note-header.is-mokka { --nh-bg: var(--nh-mokka-dark, #4b3529); --nh-meta: var(--nh-mokka-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-mokka { --nh-bg: var(--nh-mokka-light, #d9c3b0); --nh-meta: var(--nh-mokka-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-mokka { --nh-bg: var(--nh-mokka-dark, #4b3529); --nh-meta: var(--nh-mokka-meta-dark, 0.75); }
+.quote-card.is-mokka { background: var(--nh-mokka-light, #d9c3b0); color: var(--nh-text-light, #222); --qc-meta: var(--nh-mokka-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-mokka,
-body.qc-mode-auto.theme-dark .quote-card.is-mokka { background: var(--nh-mokka-dark, #4b3529); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-mokka { background: var(--nh-mokka-light, #d9c3b0); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-mokka { background: var(--nh-mokka-dark, #4b3529); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-mokka { background: var(--nh-mokka-dark, #4b3529); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-mokka-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-mokka { background: var(--nh-mokka-light, #d9c3b0); color: var(--nh-text-light, #222); --qc-meta: var(--nh-mokka-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-mokka { background: var(--nh-mokka-dark, #4b3529); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-mokka-meta-dark, 0.75); }
 /* Schwarz: dunkle Fläche in hell und dunkel, darum immer helle Schrift */
-.note-header.is-schwarz { --nh-bg: var(--nh-schwarz-light, #141414); color: #f2efe8; }
+.note-header.is-schwarz { --nh-bg: var(--nh-schwarz-light, #141414); color: #f2efe8; --nh-meta: var(--nh-schwarz-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-schwarz,
-body.nh-mode-auto.theme-dark .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; }
-body .nh-previews .nh-force-light .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-light, #141414); color: #f2efe8; }
-body .nh-previews .nh-force-dark .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; }
-.quote-card.is-schwarz { background: var(--nh-schwarz-light, #141414); color: #f2efe8; }
+body.nh-mode-auto.theme-dark .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; --nh-meta: var(--nh-schwarz-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-light, #141414); color: #f2efe8; --nh-meta: var(--nh-schwarz-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-schwarz { --nh-bg: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; --nh-meta: var(--nh-schwarz-meta-dark, 0.75); }
+.quote-card.is-schwarz { background: var(--nh-schwarz-light, #141414); color: #f2efe8; --qc-meta: var(--nh-schwarz-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-schwarz,
-body.qc-mode-auto.theme-dark .quote-card.is-schwarz { background: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-schwarz { background: var(--nh-schwarz-light, #141414); color: #f2efe8; }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schwarz { background: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; }
-.note-header.is-mono { --nh-bg: var(--nh-mono-light, #ffffff); }
+body.qc-mode-auto.theme-dark .quote-card.is-schwarz { background: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; --qc-meta: var(--nh-schwarz-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-schwarz { background: var(--nh-schwarz-light, #141414); color: #f2efe8; --qc-meta: var(--nh-schwarz-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schwarz { background: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; --qc-meta: var(--nh-schwarz-meta-dark, 0.75); }
+.note-header.is-mono { --nh-bg: var(--nh-mono-light, #ffffff); --nh-meta: var(--nh-mono-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-mono,
-body.nh-mode-auto.theme-dark .note-header.is-mono { --nh-bg: var(--nh-mono-dark, #111111); }
-body .nh-previews .nh-force-light .note-header.is-mono { --nh-bg: var(--nh-mono-light, #ffffff); }
-body .nh-previews .nh-force-dark .note-header.is-mono { --nh-bg: var(--nh-mono-dark, #111111); }
-.quote-card.is-mono { background: var(--nh-mono-light, #ffffff); color: var(--nh-text-light, #222); }
+body.nh-mode-auto.theme-dark .note-header.is-mono { --nh-bg: var(--nh-mono-dark, #111111); --nh-meta: var(--nh-mono-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-mono { --nh-bg: var(--nh-mono-light, #ffffff); --nh-meta: var(--nh-mono-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-mono { --nh-bg: var(--nh-mono-dark, #111111); --nh-meta: var(--nh-mono-meta-dark, 0.75); }
+.quote-card.is-mono { background: var(--nh-mono-light, #ffffff); color: var(--nh-text-light, #222); --qc-meta: var(--nh-mono-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-mono,
-body.qc-mode-auto.theme-dark .quote-card.is-mono { background: var(--nh-mono-dark, #111111); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-mono { background: var(--nh-mono-light, #ffffff); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-mono { background: var(--nh-mono-dark, #111111); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-mono { background: var(--nh-mono-dark, #111111); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-mono-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-mono { background: var(--nh-mono-light, #ffffff); color: var(--nh-text-light, #222); --qc-meta: var(--nh-mono-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-mono { background: var(--nh-mono-dark, #111111); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-mono-meta-dark, 0.75); }
 /* Schwarz/Weiß: weiße Karte braucht auf hellem Grund einen feinen Rand */
 .note-header.is-mono,
 .quote-card.is-mono {
@@ -1031,17 +1037,19 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-mono 
   border-radius: var(--nh-radius, 12px);
   background: var(--nf-light, var(--nh-sand-light, #e3d9c6));
   color: var(--nh-text-light, #222);
+  --nh-meta: var(--nf-meta-light, var(--nh-sand-meta-light, 0.75));
   font-size: 0.85em;
 }
 body.nh-mode-dark .note-footer,
 body.nh-mode-auto.theme-dark .note-footer {
   background: var(--nf-dark, var(--nh-sand-dark, #4a4232));
   color: var(--nh-text-dark, #eceae3);
+  --nh-meta: var(--nf-meta-dark, var(--nh-sand-meta-dark, 0.75));
 }
 .note-footer .note-footer-label {
   display: block;
   margin-bottom: 0.3em;
-  opacity: 0.75;
+  opacity: var(--nh-meta, 0.75);
   font-family: var(--nh-label-font, "Geist Mono", ui-monospace, Menlo, monospace);
   font-size: 0.8em;
   letter-spacing: 0.04em;
@@ -1075,7 +1083,7 @@ body.nh-mode-auto.theme-dark .note-footer {
   border-radius: 2px;
 }
 .note-footer .note-footer-muted {
-  opacity: 0.75;
+  opacity: var(--nh-meta, 0.75);
 }
 .note-footer .note-footer-tag {
   display: inline-block;
@@ -1346,7 +1354,7 @@ body.nh-mode-auto.theme-dark .callout[data-callout="merke"] {
   font-size: var(--qc-source-size, 0.75em);
   letter-spacing: 0.04em;
   text-transform: var(--qc-source-transform, uppercase);
-  opacity: 0.75;
+  opacity: var(--qc-meta, 0.75);
 }
 /* Teilen: Karussell blättern */
 .qc-share-pager {
@@ -1636,52 +1644,52 @@ img.qc-media-resizing { max-width: none !important; height: auto !important; }
 }
 
 /* Themen Aprikose, Petrol, Indigo und Schiefer, damit sich bis zu zehn Ordner unterscheiden */
-.note-header.is-aprikose { --nh-bg: var(--nh-aprikose-light, #f1cba6); }
+.note-header.is-aprikose { --nh-bg: var(--nh-aprikose-light, #f1cba6); --nh-meta: var(--nh-aprikose-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-aprikose,
-body.nh-mode-auto.theme-dark .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-dark, #573823); }
-body .nh-previews .nh-force-light .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-light, #f1cba6); }
-body .nh-previews .nh-force-dark .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-dark, #573823); }
-.quote-card.is-aprikose { background: var(--nh-aprikose-light, #f1cba6); color: var(--nh-text-light, #222); }
+body.nh-mode-auto.theme-dark .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-dark, #573823); --nh-meta: var(--nh-aprikose-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-light, #f1cba6); --nh-meta: var(--nh-aprikose-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-aprikose { --nh-bg: var(--nh-aprikose-dark, #573823); --nh-meta: var(--nh-aprikose-meta-dark, 0.75); }
+.quote-card.is-aprikose { background: var(--nh-aprikose-light, #f1cba6); color: var(--nh-text-light, #222); --qc-meta: var(--nh-aprikose-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-aprikose,
-body.qc-mode-auto.theme-dark .quote-card.is-aprikose { background: var(--nh-aprikose-dark, #573823); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-aprikose { background: var(--nh-aprikose-light, #f1cba6); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-aprikose { background: var(--nh-aprikose-dark, #573823); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-aprikose { background: var(--nh-aprikose-dark, #573823); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-aprikose-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-aprikose { background: var(--nh-aprikose-light, #f1cba6); color: var(--nh-text-light, #222); --qc-meta: var(--nh-aprikose-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-aprikose { background: var(--nh-aprikose-dark, #573823); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-aprikose-meta-dark, 0.75); }
 .cmp-swatch.is-aprikose { --nh-bg: var(--nh-aprikose-light, #f1cba6); }
 .theme-dark .cmp-swatch.is-aprikose { --nh-bg: var(--nh-aprikose-dark, #573823); }
-.note-header.is-teal { --nh-bg: var(--nh-teal-light, #a9d4d6); }
+.note-header.is-teal { --nh-bg: var(--nh-teal-light, #a9d4d6); --nh-meta: var(--nh-teal-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-teal,
-body.nh-mode-auto.theme-dark .note-header.is-teal { --nh-bg: var(--nh-teal-dark, #16464a); }
-body .nh-previews .nh-force-light .note-header.is-teal { --nh-bg: var(--nh-teal-light, #a9d4d6); }
-body .nh-previews .nh-force-dark .note-header.is-teal { --nh-bg: var(--nh-teal-dark, #16464a); }
-.quote-card.is-teal { background: var(--nh-teal-light, #a9d4d6); color: var(--nh-text-light, #222); }
+body.nh-mode-auto.theme-dark .note-header.is-teal { --nh-bg: var(--nh-teal-dark, #16464a); --nh-meta: var(--nh-teal-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-teal { --nh-bg: var(--nh-teal-light, #a9d4d6); --nh-meta: var(--nh-teal-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-teal { --nh-bg: var(--nh-teal-dark, #16464a); --nh-meta: var(--nh-teal-meta-dark, 0.75); }
+.quote-card.is-teal { background: var(--nh-teal-light, #a9d4d6); color: var(--nh-text-light, #222); --qc-meta: var(--nh-teal-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-teal,
-body.qc-mode-auto.theme-dark .quote-card.is-teal { background: var(--nh-teal-dark, #16464a); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-teal { background: var(--nh-teal-light, #a9d4d6); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-teal { background: var(--nh-teal-dark, #16464a); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-teal { background: var(--nh-teal-dark, #16464a); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-teal-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-teal { background: var(--nh-teal-light, #a9d4d6); color: var(--nh-text-light, #222); --qc-meta: var(--nh-teal-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-teal { background: var(--nh-teal-dark, #16464a); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-teal-meta-dark, 0.75); }
 .cmp-swatch.is-teal { --nh-bg: var(--nh-teal-light, #a9d4d6); }
 .theme-dark .cmp-swatch.is-teal { --nh-bg: var(--nh-teal-dark, #16464a); }
-.note-header.is-indigo { --nh-bg: var(--nh-indigo-light, #babfe9); }
+.note-header.is-indigo { --nh-bg: var(--nh-indigo-light, #babfe9); --nh-meta: var(--nh-indigo-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-indigo,
-body.nh-mode-auto.theme-dark .note-header.is-indigo { --nh-bg: var(--nh-indigo-dark, #343a68); }
-body .nh-previews .nh-force-light .note-header.is-indigo { --nh-bg: var(--nh-indigo-light, #babfe9); }
-body .nh-previews .nh-force-dark .note-header.is-indigo { --nh-bg: var(--nh-indigo-dark, #343a68); }
-.quote-card.is-indigo { background: var(--nh-indigo-light, #babfe9); color: var(--nh-text-light, #222); }
+body.nh-mode-auto.theme-dark .note-header.is-indigo { --nh-bg: var(--nh-indigo-dark, #343a68); --nh-meta: var(--nh-indigo-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-indigo { --nh-bg: var(--nh-indigo-light, #babfe9); --nh-meta: var(--nh-indigo-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-indigo { --nh-bg: var(--nh-indigo-dark, #343a68); --nh-meta: var(--nh-indigo-meta-dark, 0.75); }
+.quote-card.is-indigo { background: var(--nh-indigo-light, #babfe9); color: var(--nh-text-light, #222); --qc-meta: var(--nh-indigo-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-indigo,
-body.qc-mode-auto.theme-dark .quote-card.is-indigo { background: var(--nh-indigo-dark, #343a68); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-indigo { background: var(--nh-indigo-light, #babfe9); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-indigo { background: var(--nh-indigo-dark, #343a68); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-indigo { background: var(--nh-indigo-dark, #343a68); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-indigo-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-indigo { background: var(--nh-indigo-light, #babfe9); color: var(--nh-text-light, #222); --qc-meta: var(--nh-indigo-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-indigo { background: var(--nh-indigo-dark, #343a68); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-indigo-meta-dark, 0.75); }
 .cmp-swatch.is-indigo { --nh-bg: var(--nh-indigo-light, #babfe9); }
 .theme-dark .cmp-swatch.is-indigo { --nh-bg: var(--nh-indigo-dark, #343a68); }
-.note-header.is-schiefer { --nh-bg: var(--nh-schiefer-light, #c5cdd7); }
+.note-header.is-schiefer { --nh-bg: var(--nh-schiefer-light, #c5cdd7); --nh-meta: var(--nh-schiefer-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-schiefer,
-body.nh-mode-auto.theme-dark .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-dark, #353f4b); }
-body .nh-previews .nh-force-light .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-light, #c5cdd7); }
-body .nh-previews .nh-force-dark .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-dark, #353f4b); }
-.quote-card.is-schiefer { background: var(--nh-schiefer-light, #c5cdd7); color: var(--nh-text-light, #222); }
+body.nh-mode-auto.theme-dark .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-dark, #353f4b); --nh-meta: var(--nh-schiefer-meta-dark, 0.75); }
+body .nh-previews .nh-force-light .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-light, #c5cdd7); --nh-meta: var(--nh-schiefer-meta-light, 0.75); }
+body .nh-previews .nh-force-dark .note-header.is-schiefer { --nh-bg: var(--nh-schiefer-dark, #353f4b); --nh-meta: var(--nh-schiefer-meta-dark, 0.75); }
+.quote-card.is-schiefer { background: var(--nh-schiefer-light, #c5cdd7); color: var(--nh-text-light, #222); --qc-meta: var(--nh-schiefer-meta-light, 0.75); }
 body.qc-mode-dark .quote-card.is-schiefer,
-body.qc-mode-auto.theme-dark .quote-card.is-schiefer { background: var(--nh-schiefer-dark, #353f4b); color: var(--nh-text-dark, #eceae3); }
-body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-schiefer { background: var(--nh-schiefer-light, #c5cdd7); color: var(--nh-text-light, #222); }
-body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schiefer { background: var(--nh-schiefer-dark, #353f4b); color: var(--nh-text-dark, #eceae3); }
+body.qc-mode-auto.theme-dark .quote-card.is-schiefer { background: var(--nh-schiefer-dark, #353f4b); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-schiefer-meta-dark, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-schiefer { background: var(--nh-schiefer-light, #c5cdd7); color: var(--nh-text-light, #222); --qc-meta: var(--nh-schiefer-meta-light, 0.75); }
+body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schiefer { background: var(--nh-schiefer-dark, #353f4b); color: var(--nh-text-dark, #eceae3); --qc-meta: var(--nh-schiefer-meta-dark, 0.75); }
 .cmp-swatch.is-schiefer { --nh-bg: var(--nh-schiefer-light, #c5cdd7); }
 .theme-dark .cmp-swatch.is-schiefer { --nh-bg: var(--nh-schiefer-dark, #353f4b); }
 /* Farbpunkt neben der Ordnerauswahl in den Einstellungen */
@@ -1857,7 +1865,8 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
     font-size: 0.72em;
   }
 }
-/* Layout 2: Avenir Next Medium. Auf Mac und iPhone vorinstalliert, nichts wird geladen.
+/* Drei Designs für Zitate: klassisch, Avenir Next, Pairing (Avenir Next mit Akzenten in der klassischen Schrift).
+   Avenir Next ist auf Mac und iPhone vorinstalliert, nichts wird geladen.
    Über den Familiennamen allein findet Obsidian nur den normalen Schnitt, darum jeder Schnitt einzeln. */
 @font-face { font-family: "Compass Avenir"; font-style: normal; font-weight: 400; src: local("Avenir Next Regular"), local("AvenirNext-Regular"); }
 @font-face { font-family: "Compass Avenir"; font-style: normal; font-weight: 500; src: local("Avenir Next Medium"), local("AvenirNext-Medium"); }
@@ -1865,15 +1874,121 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
 @font-face { font-family: "Compass Avenir"; font-style: normal; font-weight: 700; src: local("Avenir Next Bold"), local("AvenirNext-Bold"); }
 @font-face { font-family: "Compass Avenir"; font-style: italic; font-weight: 400; src: local("Avenir Next Italic"), local("AvenirNext-Italic"); }
 @font-face { font-family: "Compass Avenir"; font-style: italic; font-weight: 500; src: local("Avenir Next Medium Italic"), local("AvenirNext-MediumItalic"); }
-.quote-card.is-layout-avenir .quote-card-text,
-.quote-card.is-layout-avenir .quote-card-translation {
-  font-family: "Compass Avenir", "Avenir Next", Avenir, "Helvetica Neue", sans-serif;
-  font-weight: 500;
+@font-face { font-family: "Compass Avenir"; font-style: italic; font-weight: 600; src: local("Avenir Next Demi Bold Italic"), local("AvenirNext-DemiBoldItalic"); }
+@font-face { font-family: "Compass Avenir"; font-style: italic; font-weight: 700; src: local("Avenir Next Bold Italic"), local("AvenirNext-BoldItalic"); }
+.quote-card.is-layout-avenir,
+.quote-card.is-layout-pairing {
+  --qc-sans: "Compass Avenir", "Avenir Next", Avenir, "Helvetica Neue", sans-serif;
 }
-.quote-card.is-layout-avenir .quote-card-text {
+/* Zwei Stärken: Regular oder Bold fürs Zitat, die Zusatzinfos bleiben normal */
+.quote-card.is-bold .quote-card-text {
+  font-weight: 700;
+}
+/* Akzente (*Wort*): kursiv in derselben Schrift, im Pairing in der klassischen Schrift */
+.quote-card .quote-card-accent {
+  font-style: italic;
+}
+/* Design 2 und 3: Avenir Next trägt das Zitat. Regular ist Medium, Bold ist Bold. */
+.quote-card.is-layout-avenir .quote-card-text,
+.quote-card.is-layout-pairing .quote-card-text {
+  font-family: var(--qc-sans);
+  font-weight: 500;
   /* Avenir wirkt bei gleicher Größe größer als Georgia */
   font-size: calc(var(--qc-quote-size, 1.8em) * 0.9);
   letter-spacing: -0.005em;
+}
+.quote-card.is-layout-avenir.is-bold .quote-card-text,
+.quote-card.is-layout-pairing.is-bold .quote-card-text {
+  font-weight: 700;
+}
+/* Design 2: eine Schriftfamilie, auch Quelle und Übersetzung in Avenir Next */
+.quote-card.is-layout-avenir .quote-card-source,
+.quote-card.is-layout-avenir .quote-card-kicker {
+  font-family: var(--qc-sans);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.quote-card.is-layout-avenir .quote-card-translation {
+  font-family: var(--qc-sans);
+  font-weight: 400;
+}
+/* Design 3 (Pairing): die klassische Schrift setzt die Akzente – Anführungszeichen, markierte Wörter, Quelle, Übersetzung */
+.quote-card.is-layout-pairing .quote-card-mark,
+.quote-card.is-layout-pairing .quote-card-accent,
+.quote-card.is-layout-pairing .quote-card-translation {
+  font-family: var(--qc-quote-font, Georgia, serif);
+  font-weight: 400;
+}
+.quote-card.is-layout-pairing .quote-card-accent {
+  font-size: 1.06em;
+  letter-spacing: 0;
+}
+.quote-card.is-layout-pairing.is-bold .quote-card-accent {
+  font-weight: 700;
+}
+.quote-card.is-layout-pairing .quote-card-source,
+.quote-card.is-layout-pairing .quote-card-kicker {
+  /* Das Teilen-Bild liest den Faktor aus */
+  --qc-source-scale: 1.25;
+  font-family: var(--qc-quote-font, Georgia, serif);
+  font-size: calc(var(--qc-source-size, 0.75em) * 1.25);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Ein Blickfang: Quelle, Zitat des Tages und Übersetzung treten zurück, kleiner und durchscheinend
+   (je Farbthema berechnet, Kontrast mindestens 4,5 : 1) */
+.quote-card .quote-card-source,
+.quote-card .quote-card-translation {
+  opacity: var(--qc-meta, 0.75);
+}
+/* Striche ober- und unterhalb des Zitats: fein, durchscheinend wie die Zusatzinfos, darüber und darunter gleich viel Luft */
+.quote-card .quote-card-rule {
+  display: none;
+  height: 0;
+  margin: 1.1em 0;
+  border-top: 1px solid currentColor;
+  opacity: var(--qc-meta, 0.75);
+}
+.quote-card.has-rule-above .quote-card-rule.is-above,
+.quote-card.has-rule-below .quote-card-rule.is-below {
+  display: block;
+}
+.quote-card.has-rule-above > :has(+ .quote-card-rule.is-above) {
+  margin-bottom: 0;
+}
+.quote-card.has-rule-above > .quote-card-rule.is-above:first-of-type {
+  margin-top: 0;
+}
+/* Das Anführungszeichen hat oben Luft im Schriftbild; so wirkt der Abstand zum Strich gleich */
+.quote-card.has-rule-above .quote-card-mark {
+  margin-top: -0.12em;
+}
+/* Unter dem Zitat steckt schon der halbe Zeilenabstand in der letzten Zeile */
+.quote-card.has-rule-below .quote-card-rule.is-below {
+  margin-top: 0.9em;
+}
+.quote-card.has-rule-below .quote-card-rule.is-below + .quote-card-translation {
+  margin-top: 0;
+}
+.quote-card.has-rule-below .quote-card-rule.is-below:last-child {
+  margin-bottom: 0;
+}
+/* Ausgewogener Flattersatz: kein einzelnes Wort allein in der letzten Zeile */
+.quote-card .quote-card-text,
+.quote-card .quote-card-translation,
+.note-header .note-header-lead {
+  text-wrap: pretty;
+}
+.note-header .note-header-title,
+.home-dash .home-dash-title,
+.home-dash .home-dash-tile-title {
+  text-wrap: balance;
+}
+/* Kopf und Fuß der Notizen: Bereich, Status, Quellen und Überschriften der Spalten treten hinter Titel und Kernaussage zurück */
+.note-header .note-header-label {
+  opacity: var(--nh-meta, 0.75);
 }
 /* Absätze im Zitat: kleiner Abstand statt einer ganzen Leerzeile (im Teilen-Bild gleich) */
 .quote-card .quote-card-para {

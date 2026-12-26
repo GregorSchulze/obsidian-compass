@@ -24,8 +24,11 @@ const DEFAULTS = {
   sourceWeight: "400",
   sourceUppercase: true,
   quoteTheme: "blau",
-  // Layout der Zitate: "classic" (Schrift aus den Einstellungen) oder "avenir" (Avenir Next Medium)
+  // Design der Zitate: "classic" (Schrift aus den Einstellungen), "avenir" (alles in Avenir Next)
+  // oder "pairing" (Avenir Next trägt das Zitat, die klassische Schrift setzt Akzente)
   quoteLayout: "classic",
+  // Strich ober- und/oder unterhalb des Zitats: "none", "above", "below" oder "both"
+  quoteRule: "none",
   // Ausrichtung aller Zitate: "left", "center" oder "right"; einzelne Zitate mit der Eigenschaft „align“
   quoteAlign: "left",
   // Körnung (Grain) auf Zitatkarten und Teilen-Bildern, wie bei Kada Cam: an/aus, Stärke 0–10, Körnung
@@ -81,27 +84,66 @@ const plain = (v) => {
   return String(v).trim().replace(/^\[\[|\]\]$/g, "").split("|").pop().trim();
 };
 
-// Layout und Ausrichtung der Zitatkarten, nur bekannte Werte
-const QUOTE_LAYOUTS = ["classic", "avenir"];
+// Design, Ausrichtung, Schriftstärke und Striche der Zitatkarten, nur bekannte Werte
+const QUOTE_LAYOUTS = ["classic", "avenir", "pairing"];
 const layoutOf = (v) => (QUOTE_LAYOUTS.includes(v) ? v : "classic");
+const QUOTE_RULES = ["none", "above", "below", "both"];
+const ruleOf = (v) => (QUOTE_RULES.includes(v) ? v : "none");
+const ruleAbove = (r) => r === "above" || r === "both";
+const ruleBelow = (r) => r === "below" || r === "both";
+// Zwei Stärken genügen (Regular oder Bold); ab 600 gilt eine gespeicherte Dicke als Bold
+const isBold = (v) => Number(v) >= 600;
 const ALIGN_WORDS = { left: "left", links: "left", linksbündig: "left", center: "center", centre: "center", centered: "center", mitte: "center",
   mittig: "center", zentriert: "center", right: "right", rechts: "right", rechtsbündig: "right" };
 const alignOf = (v) => {
   const k = plain(v).toLowerCase();
   return Object.prototype.hasOwnProperty.call(ALIGN_WORDS, k) ? ALIGN_WORDS[k] : "";
 };
-// Klassen der Karte: Farbthema, dazu Layout und Ausrichtung (aus dem Zitat, sonst aus den Einstellungen)
-function cardClass(theme, data) {
+// Aussehen einer Karte: aus dem Teilen-Dialog (data.layout, data.bold, data.rule), vom Zitat (align) oder aus den Einstellungen
+function cardLook(data) {
   const s = PLUGIN ? PLUGIN.settings : DEFAULTS;
-  const layout = layoutOf((data && data.layout) || s.quoteLayout);
-  const align = alignOf(data && data.align) || alignOf(s.quoteAlign) || "left";
-  return "quote-card is-" + (theme || "custom") + (layout !== "classic" ? " is-layout-" + layout : "") + (align !== "left" ? " is-align-" + align : "");
+  const d = data || {};
+  return {
+    layout: layoutOf(d.layout || s.quoteLayout),
+    align: alignOf(d.align) || alignOf(s.quoteAlign) || "left",
+    bold: typeof d.bold === "boolean" ? d.bold : isBold(s.quoteWeight),
+    rule: ruleOf(d.rule || s.quoteRule),
+  };
+}
+// Klassen der Karte: Farbthema, Design, Ausrichtung, Bold und Striche
+function cardClass(theme, data) {
+  const k = cardLook(data);
+  return "quote-card is-" + (theme || "custom") + (k.layout !== "classic" ? " is-layout-" + k.layout : "") +
+    (k.align !== "left" ? " is-align-" + k.align : "") + (k.bold ? " is-bold" : "") +
+    (ruleAbove(k.rule) ? " has-rule-above" : "") + (ruleBelow(k.rule) ? " has-rule-below" : "");
 }
 // Absätze: eine Leerzeile trennt sie; einzelne Zeilenumbrüche bleiben Umbrüche im Absatz
 const quoteParas = (text) => String(text == null ? "" : text).split(/\n[^\S\n]*\n\s*/);
+// Akzente: *Wort* oder **Wort** (innen ohne Leerzeichen am Rand), z. B. für die zweite Schrift im Pairing.
+// Ergebnis: Teile mit Text, ob Akzent und wie viele Sternchen davor und danach standen.
+const ACCENT_RE = /(\*\*?)([^*\s](?:[^*\n]*[^*\s])?)\1/g;
+function quoteRuns(text) {
+  const s = String(text == null ? "" : text), out = [];
+  let last = 0;
+  for (const m of s.matchAll(ACCENT_RE)) {
+    if (m.index > last) out.push({ text: s.slice(last, m.index), accent: false, mark: 0 });
+    out.push({ text: m[2], accent: true, mark: m[1].length });
+    last = m.index + m[0].length;
+  }
+  if (last < s.length || !out.length) out.push({ text: s.slice(last), accent: false, mark: 0 });
+  return out;
+}
+// Zitattext ohne Sternchen, z. B. für Vorlesen und Dateinamen
+const quotePlain = (text) => quoteRuns(text).map((r) => r.text).join("");
 function fillQuote(el, quote) {
   el.empty();
-  for (const p of quoteParas(quote)) el.createSpan({ cls: "quote-card-para", text: p });
+  for (const p of quoteParas(quote)) {
+    const para = el.createSpan({ cls: "quote-card-para" });
+    for (const r of quoteRuns(p)) {
+      if (r.accent) para.createEl("em", { cls: "quote-card-accent", text: r.text, attr: { "data-mark": String(r.mark) } });
+      else para.appendText(r.text);
+    }
+  }
 }
 
 const safeLink = (v) => {
@@ -597,6 +639,21 @@ const contrast = (a, b) => {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
 };
+// Zusatzinfos (Quelle, Übersetzung, Kopfzeilen, Striche) treten zurück: kleiner und durchscheinend.
+// So durchscheinend wie möglich (bis META_ALPHA), aber immer mindestens 4,5 : 1 Kontrast zum Hintergrund.
+const META_ALPHA = 0.6;
+function metaAlpha(fg, bg) {
+  const hex = /^#[0-9a-f]{6}$/i;
+  if (!hex.test(fg) || !hex.test(bg)) return 0.75;
+  const mix = (t) => "#" + [1, 3, 5].map((i) => {
+    const a = parseInt(fg.slice(i, i + 2), 16), b = parseInt(bg.slice(i, i + 2), 16);
+    return Math.round(b + (a - b) * t).toString(16).padStart(2, "0");
+  }).join("");
+  if (contrast(fg, bg) < 4.5) return 1;
+  let t = META_ALPHA;
+  while (t < 1 && contrast(mix(t), bg) < 4.5) t = Math.min(1, t + 0.02);
+  return Math.round(t * 100) / 100;
+}
 
 // Eigenschaften auf Deutsch oder Englisch: Compass liest beide Namen, z. B. „kernaussage“ oder „summary“
 const PROP_EN = { vorlage: "template", kernaussage: "summary", teilen: "share", geteilt: "shared", thema: "topic", stelle: "location",
@@ -674,9 +731,12 @@ function buildCard(el, data, theme) {
       setIcon(a.createSpan({ cls: "quote-card-arrow", attr: { "aria-hidden": "true" } }), "arrow-up-right");
     }
   }
+  // Striche ober- und unterhalb des Zitats; sichtbar je nach Klasse der Karte (has-rule-above / has-rule-below)
+  card.createDiv({ cls: "quote-card-rule is-above", attr: { "aria-hidden": "true" } });
   const q = card.createEl("p", { cls: "quote-card-text" });
   q.createSpan({ cls: "quote-card-mark", text: "“", attr: { "aria-hidden": "true" } });
   fillQuote(q.createSpan({ cls: "quote-card-quote" }), quote);
+  card.createDiv({ cls: "quote-card-rule is-below", attr: { "aria-hidden": "true" } });
   if (translation) card.createEl("p", { cls: "quote-card-translation", text: translation, attr: { lang: uiLang() } });
 }
 

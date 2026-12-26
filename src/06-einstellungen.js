@@ -32,9 +32,14 @@ const SETTINGS_TEXT = {
     grain: "Körnung (Grain)", grainDesc: "Filmkorn auf Zitatkarten und geteilten Bildern. Beim Teilen lässt es sich je Bild anpassen.",
     grainOnDesc: "Ein- oder ausschalten.", grainAmountDesc: "Von 0 bis 10.",
     grainTypeDesc: "Nachgebildet nach echtem Film: Silberkörner in mehreren Schichten, von fein (ISO 100) bis körnig (Schwarzweiß, ISO 3200).",
-    layout: "Layout", layoutDesc: "Schrift der Zitate auf Karten und Teilen-Bildern. Avenir Next ist auf Mac und iPhone vorinstalliert. Beim Teilen lässt es sich je Bild ändern.",
-    layoutClassic: (f) => "Klassisch (" + f + ")", fontFixed: "Im Layout Avenir Next fest: Avenir Next Medium.",
-    align: "Ausrichtung", alignDesc: "Für alle Zitate. Ein einzelnes Zitat richtest du mit der Eigenschaft „align“ (left, center oder right) anders aus.",
+    layout: "Design", layoutDesc: "Klassisch: die Schrift von unten. Avenir Next: alles in Avenir Next. Pairing: Avenir Next trägt das Zitat, die klassische Schrift setzt Akzente – Anführungszeichen, Quelle, Übersetzung und Wörter in *Sternchen*. Avenir Next ist auf Mac und iPhone vorinstalliert. Beim Teilen lässt es sich je Bild ändern.",
+    layoutClassic: (f) => "Klassisch (" + f + ")", layoutPairing: (f) => "Pairing (Avenir Next + " + f + ")",
+    fontFixed: "Im Design Avenir Next fest: Avenir Next.", fontPairing: "Im Pairing die Schrift der Akzente: Anführungszeichen, Quelle, Übersetzung und Wörter in *Sternchen*.",
+    sourceFixed: "Legt das Design fest: Avenir Next oder, im Pairing, die Schrift des Zitats kursiv.",
+    weightDesc: "Normal oder fett, in jedem Design. Quelle und Übersetzung bleiben normal.", regular: "Normal", bold: "Fett",
+    rule: "Striche", ruleDesc: "Ein feiner Strich über und/oder unter dem Zitat, zwischen Zitat, Quelle und Übersetzung.",
+    ruleNone: "Keine", ruleAbove: "Oben", ruleBelow: "Unten", ruleBoth: "Oben und unten",
+    align: "Ausrichtung", alignDesc: "Für alle Zitate. Zentriert passt zu kurzen Zitaten, längere lesen sich linksbündig leichter. Ein einzelnes Zitat richtest du mit der Eigenschaft „align“ (left, center oder right) anders aus.",
     alignLeft: "Linksbündig", alignCenter: "Zentriert", alignRight: "Rechtsbündig",
     card: "Karte", corners: "Ecken", cornersDesc: "Rundung der Ecken in Pixeln.", quote: "Zitat", font: "Schriftart", size: "Schriftgröße",
     sizeDesc: "Relativ zur normalen Textgröße.", weight: "Schriftdicke", lineHeight: "Zeilenabstand", markSize: "Größe des Anführungszeichens",
@@ -105,9 +110,14 @@ const SETTINGS_TEXT = {
     grain: "Grain", grainDesc: "Film grain on quote cards and shared images. When sharing, you can adjust it per image.",
     grainOnDesc: "Turn it on or off.", grainAmountDesc: "From 0 to 10.",
     grainTypeDesc: "Modelled on real film: silver grains in several layers, from fine (ISO 100) to grainy (black and white, ISO 3200).",
-    layout: "Layout", layoutDesc: "Font of the quotes on cards and shared images. Avenir Next comes with every Mac and iPhone. When sharing, you can change it per image.",
-    layoutClassic: (f) => "Classic (" + f + ")", fontFixed: "Fixed in the Avenir Next layout: Avenir Next Medium.",
-    align: "Alignment", alignDesc: "For all quotes. To align a single quote differently, give it the property “align” (left, center or right).",
+    layout: "Design", layoutDesc: "Classic: the font below. Avenir Next: everything in Avenir Next. Pairing: Avenir Next carries the quote and the classic font sets accents – the quotation mark, source, translation and words in *asterisks*. Avenir Next comes with every Mac and iPhone. When sharing, you can change it per image.",
+    layoutClassic: (f) => "Classic (" + f + ")", layoutPairing: (f) => "Pairing (Avenir Next + " + f + ")",
+    fontFixed: "Fixed in the Avenir Next design: Avenir Next.", fontPairing: "In the Pairing design, the font of the accents: quotation mark, source, translation and words in *asterisks*.",
+    sourceFixed: "Set by the design: Avenir Next or, in Pairing, the quote font in italics.",
+    weightDesc: "Regular or bold, in every design. Source and translation stay regular.", regular: "Regular", bold: "Bold",
+    rule: "Lines", ruleDesc: "A fine line above and/or below the quote, between quote, source and translation.",
+    ruleNone: "None", ruleAbove: "Above", ruleBelow: "Below", ruleBoth: "Above and below",
+    align: "Alignment", alignDesc: "For all quotes. Centred suits short quotes; longer ones read more easily left-aligned. To align a single quote differently, give it the property “align” (left, center or right).",
     alignLeft: "Left", alignCenter: "Centred", alignRight: "Right",
     card: "Card", corners: "Corners", cornersDesc: "Corner radius in pixels.", quote: "Quote", font: "Font", size: "Font size",
     sizeDesc: "Relative to the normal text size.", weight: "Font weight", lineHeight: "Line height", markSize: "Size of the quotation mark",
@@ -358,7 +368,7 @@ class QuoteCardSettings extends PluginSettingTab {
       author: "Michael A. Nielsen",
       source: "Augmenting Long-term Memory",
       url: new URL("https://augmentingcognition.com/ltm.html"),
-      quote: "Anki makes memory a choice.",
+      quote: "Anki makes memory a *choice*.",
     };
     const sampleBoxes = [];
     for (const [mode, label] of [["light", T.light], ["dark", T.dark]]) {
@@ -495,30 +505,45 @@ class QuoteCardSettings extends PluginSettingTab {
 
     new Setting(containerEl).setName(T.quote).setHeading();
     const firstFamily = (safeFont(s.quoteFont) || DEFAULTS.quoteFont).split(",")[0].replace(/["']/g, "").trim();
-    let fontRow = null, weightRow = null;
-    // Im Layout Avenir Next gelten Schrift und Dicke fest; Größe und Zeilenabstand bleiben einstellbar
+    let fontRow = null, sourceFontRow = null;
+    // Avenir Next legt die Schrift fest, im Pairing bestimmt sie die Akzente; die Quellenzeile folgt dem Design
     const syncFontRows = () => {
-      const fixed = layoutOf(s.quoteLayout) !== "classic";
-      for (const row of [fontRow, weightRow]) if (row) { row.setDisabled(fixed); row.settingEl.toggleClass("qc-setting-fixed", fixed); }
-      if (fontRow) fontRow.setDesc(fixed ? T.fontFixed : T.fontDesc);
+      const layout = layoutOf(s.quoteLayout);
+      const lock = (row, fixed, desc) => {
+        if (!row) return;
+        row.setDisabled(fixed);
+        row.settingEl.toggleClass("qc-setting-fixed", fixed);
+        row.setDesc(desc);
+      };
+      lock(fontRow, layout === "avenir", layout === "avenir" ? T.fontFixed : layout === "pairing" ? T.fontPairing : T.fontDesc);
+      lock(sourceFontRow, layout !== "classic", layout !== "classic" ? T.sourceFixed : T.fontDesc);
     };
     new Setting(containerEl).setName(T.layout).setDesc(T.layoutDesc)
-      .addDropdown((d) => d.addOptions({ classic: T.layoutClassic(firstFamily || "Georgia"), avenir: "Avenir Next" })
+      .addDropdown((d) => d.addOptions({ classic: T.layoutClassic(firstFamily || "Georgia"), avenir: "Avenir Next", pairing: T.layoutPairing(firstFamily || "Georgia") })
         .setValue(layoutOf(s.quoteLayout))
         .onChange(async (v) => { s.quoteLayout = layoutOf(v); await save(); redrawSamples(); syncFontRows(); }));
+    // Zwei Stärken: Regular oder Bold
+    new Setting(containerEl).setName(T.weight).setDesc(T.weightDesc)
+      .addDropdown((d) => d.addOptions({ regular: T.regular, bold: T.bold })
+        .setValue(isBold(s.quoteWeight) ? "bold" : "regular")
+        .onChange(async (v) => { s.quoteWeight = v === "bold" ? "700" : "400"; await save(); redrawSamples(); }));
+    new Setting(containerEl).setName(T.rule).setDesc(T.ruleDesc)
+      .addDropdown((d) => d.addOptions({ none: T.ruleNone, above: T.ruleAbove, below: T.ruleBelow, both: T.ruleBoth })
+        .setValue(ruleOf(s.quoteRule))
+        .onChange(async (v) => { s.quoteRule = ruleOf(v); await save(); redrawSamples(); }));
     new Setting(containerEl).setName(T.align).setDesc(T.alignDesc)
       .addDropdown((d) => d.addOptions({ left: T.alignLeft, center: T.alignCenter, right: T.alignRight })
         .setValue(alignOf(s.quoteAlign) || "left")
         .onChange(async (v) => { s.quoteAlign = alignOf(v) || "left"; await save(); redrawSamples(); }));
     fontRow = font(T.font, "quoteFont");
     slider(T.size, T.sizeDesc, "quoteSize", 0.6, 3, 0.05);
-    weightRow = weight(T.weight, "quoteWeight");
-    syncFontRows();
+
     slider(T.lineHeight, "", "quoteLineHeight", 1, 2, 0.05);
     slider(T.markSize, T.markSizeDesc, "markSize", 1, 4, 0.1);
 
     new Setting(containerEl).setName(T.sourceLine).setHeading();
-    font(T.font, "sourceFont");
+    sourceFontRow = font(T.font, "sourceFont");
+    syncFontRows();
     slider(T.size, T.sizeDesc, "sourceSize", 0.6, 1.4, 0.05);
     weight(T.weight, "sourceWeight");
     new Setting(containerEl).setName(T.uppercase)

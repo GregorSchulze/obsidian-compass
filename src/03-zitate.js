@@ -2,13 +2,13 @@
 const QUOTE_TEXT = {
   de: {
     share: "Zitat teilen", none: (folder) => "Noch keine Zitate in „" + folder + "“.", today: "Zitat des Tages",
-    notFound: (link) => "Zitat „" + link + "“ nicht gefunden.", editTitle: "Klicken, um das Zitat zu ändern. Enter macht einen Zeilenumbruch, zweimal Enter einen Absatz. Fertig mit Klick daneben oder ⌘/Strg + Enter.", editAria: "Zitat, zum Ändern anklicken",
+    notFound: (link) => "Zitat „" + link + "“ nicht gefunden.", editTitle: "Klicken, um das Zitat zu ändern. Enter macht einen Zeilenumbruch, zweimal Enter einen Absatz, *Sternchen* um ein Wort setzen einen Akzent. Fertig mit Klick daneben oder ⌘/Strg + Enter.", editAria: "Zitat, zum Ändern anklicken",
     nameExists: "Eine Notiz mit diesem Namen gibt es schon.", empty: "Das Zitat darf nicht leer sein.", editFailed: "Zitat konnte nicht geändert werden.",
     choose: "Zitate auswählen", prev: "Vorheriges Zitat", next: "Nächstes Zitat", resume: "Zitate wieder wechseln", pause: "Zitatwechsel anhalten",
   },
   en: {
     share: "Share quote", none: (folder) => "No quotes in “" + folder + "” yet.", today: "Quote of the day",
-    notFound: (link) => "Quote “" + link + "” not found.", editTitle: "Click to edit the quote. Enter adds a line break, pressing it twice starts a new paragraph. Click elsewhere or press ⌘/Ctrl + Enter when done.", editAria: "Quote, click to edit",
+    notFound: (link) => "Quote “" + link + "” not found.", editTitle: "Click to edit the quote. Enter adds a line break, pressing it twice starts a new paragraph, *asterisks* around a word add an accent. Click elsewhere or press ⌘/Ctrl + Enter when done.", editAria: "Quote, click to edit",
     nameExists: "A note with this name already exists.", empty: "The quote can’t be empty.", editFailed: "Couldn’t change the quote.",
     choose: "Choose quotes", prev: "Previous quote", next: "Next quote", resume: "Resume rotating quotes", pause: "Pause rotating quotes",
   },
@@ -119,7 +119,7 @@ class QuoteCard extends MarkdownRenderChild {
 const cleanQuote = (text) => String(text || "").replace(/\r\n?/g, "\n").split("\n")
   .map((line) => line.replace(/[^\S\n]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
-// Stelle im Zitattext (Absätze durch eine Leerzeile getrennt) zu einer Stelle in den Absatz-Elementen der Karte
+// Stelle im Zitattext (Absätze durch eine Leerzeile getrennt, Akzente in *Sternchen*) zu einer Stelle in der angezeigten Karte
 function rawOffset(el, node, offset) {
   const paras = Array.from(el.querySelectorAll(".quote-card-para"));
   const r = el.ownerDocument.createRange();
@@ -127,13 +127,21 @@ function rawOffset(el, node, offset) {
   try { r.setEnd(node, offset); } catch (e) { return -1; }
   let i = paras.findIndex((p) => p === node || p.contains(node));
   if (i < 0) i = node === el ? Math.min(offset, paras.length - 1) : paras.length - 1;
-  return r.toString().length + 2 * Math.max(0, i);
+  // Sternchen vor der Stelle mitzählen: ganz davor liegende Akzente doppelt, den Akzent, in dem sie steht, einmal
+  let marks = 0;
+  for (const em of Array.from(el.querySelectorAll(".quote-card-accent"))) {
+    const len = Number(em.getAttribute("data-mark")) || 1;
+    if (r.comparePoint(em, em.childNodes.length) === 0) marks += 2 * len;
+    else if (r.comparePoint(em, 0) === 0) marks += len;
+  }
+  return r.toString().length + 2 * Math.max(0, i) + marks;
 }
 
 // Zitattext direkt in der Karte ändern. Enter macht einen Zeilenumbruch (auch auf dem iPhone), zweimal Enter einen Absatz,
 // fertig mit Klick daneben oder ⌘/Strg + Enter. Ohne Eigenschaft „quote“ wird die Notiz umbenannt (Links bleiben erhalten);
 // enthält der Text Zeichen, die Dateinamen nicht erlauben, landet er zusätzlich in „quote“.
-// Angezeigt werden Absätze mit kleinem Abstand; beim Bearbeiten steht das Zitat als reiner Text da (Absatz = Leerzeile).
+// Angezeigt werden Absätze mit kleinem Abstand und Akzente; beim Bearbeiten steht das Zitat als reiner Text da
+// (Absatz = Leerzeile, Akzent = *Wort*).
 function makeQuoteEditable(app, el, file, fm, quote) {
   const original = cleanQuote(quote);
   const T = quoteText();

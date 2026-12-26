@@ -251,7 +251,8 @@ module.exports = class QuoteCardPlugin extends Plugin {
       "--qc-radius": Number(s.radius) + "px",
       "--qc-quote-font": safeFont(s.quoteFont) || DEFAULTS.quoteFont,
       "--qc-quote-size": clampNum(s.quoteSize, 0.6, 3, DEFAULTS.quoteSize) + "em",
-      "--qc-quote-weight": WEIGHTS[s.quoteWeight] ? s.quoteWeight : "400",
+      // Normale Stärke; Bold kommt über die Klasse is-bold (im Teilen-Dialog je Bild umschaltbar)
+      "--qc-quote-weight": WEIGHTS[s.quoteWeight] && !isBold(s.quoteWeight) ? s.quoteWeight : "400",
       "--qc-quote-line-height": String(Number(s.quoteLineHeight)),
       "--qc-mark-size": Number(s.markSize) + "em",
       "--qc-source-font": safeFont(s.sourceFont) || DEFAULTS.sourceFont,
@@ -259,9 +260,17 @@ module.exports = class QuoteCardPlugin extends Plugin {
       "--qc-source-weight": WEIGHTS[s.sourceWeight] ? s.sourceWeight : "400",
       "--qc-source-transform": s.sourceUppercase ? "uppercase" : "none",
     };
+    // Zusatzinfos durchscheinend, je Farbthema so weit, dass der Kontrast mindestens 4,5 : 1 bleibt
+    v["--qc-meta-light"] = String(metaAlpha(safeColor(s.colorLight, DEFAULTS.colorLight), safeColor(s.bgLight, DEFAULTS.bgLight)));
+    v["--qc-meta-dark"] = String(metaAlpha(safeColor(s.colorDark, DEFAULTS.colorDark), safeColor(s.bgDark, DEFAULTS.bgDark)));
+    const textLight = safeColor(n.textLight, NOTE_DEFAULTS.textLight), textDark = safeColor(n.textDark, NOTE_DEFAULTS.textDark);
     for (const k of Object.keys(THEMES)) {
-      v["--nh-" + k + "-light"] = safeColor(n[k + "Light"], NOTE_DEFAULTS[k + "Light"]);
-      v["--nh-" + k + "-dark"] = safeColor(n[k + "Dark"], NOTE_DEFAULTS[k + "Dark"]);
+      const light = safeColor(n[k + "Light"], NOTE_DEFAULTS[k + "Light"]), dark = safeColor(n[k + "Dark"], NOTE_DEFAULTS[k + "Dark"]);
+      v["--nh-" + k + "-light"] = light;
+      v["--nh-" + k + "-dark"] = dark;
+      // Schwarz hat in beiden Modi helle Schrift (siehe styles.css)
+      v["--nh-" + k + "-meta-light"] = String(metaAlpha(k === "schwarz" ? "#f2efe8" : textLight, light));
+      v["--nh-" + k + "-meta-dark"] = String(metaAlpha(k === "schwarz" ? "#f2efe8" : textDark, dark));
     }
     return Object.assign(v, {
       "--nh-text-light": safeColor(n.textLight, NOTE_DEFAULTS.textLight),

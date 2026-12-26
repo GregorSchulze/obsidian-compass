@@ -20,7 +20,8 @@ const SHARE_TEXT = {
     format: "Format", lightDark: "Hell oder dunkel", light: "Hell", dark: "Dunkel", safezone: "Safezone",
     safezoneTitle: "Zeigt, was Instagram überdeckt oder abschneidet. Nur in der Vorschau, nie im Bild.", theme: "Farbthema", custom: "Eigene Farben",
     controls: "Bild anpassen", tabs: { format: "Format", color: "Farbe", text: "Text", position: "Position" }, size: "Größe",
-    text: "Text", centered: "Zentriert", frame: "Rahmen", position: "Position", align: "Ausrichtung", alignLeft: "Linksbündig", alignRight: "Rechtsbündig", layout: "Schrift",
+    text: "Text", centered: "Zentriert", frame: "Rahmen", position: "Position", align: "Ausrichtung", alignLeft: "Linksbündig", alignRight: "Rechtsbündig", layout: "Schrift", weight: "Schriftstärke", regular: "Normal", bold: "Fett",
+    lines: "Striche", lineAbove: "Strich oben", lineBelow: "Strich unten",
     up: "Text nach oben", middle: "Mitte", middleAria: "Text mittig", down: "Text nach unten", edit: "Text bearbeiten",
     actions: "Aktionen", share: "Teilen", copy: "Kopieren", save: "Speichern", fullscreen: "Vollbild", close: "Schließen",
     page: (i, n) => "Bild " + i + " von " + n,
@@ -46,7 +47,8 @@ const SHARE_TEXT = {
     format: "Format", lightDark: "Light or dark", light: "Light", dark: "Dark", safezone: "Safe zone",
     safezoneTitle: "Shows what Instagram covers or crops. Only in the preview, never in the image.", theme: "Colour theme", custom: "Custom colours",
     controls: "Adjust image", tabs: { format: "Format", color: "Colour", text: "Text", position: "Position" }, size: "Size",
-    text: "Text", centered: "Centred", frame: "Frame", position: "Position", align: "Alignment", alignLeft: "Align left", alignRight: "Align right", layout: "Font",
+    text: "Text", centered: "Centred", frame: "Frame", position: "Position", align: "Alignment", alignLeft: "Align left", alignRight: "Align right", layout: "Font", weight: "Weight", regular: "Regular", bold: "Bold",
+    lines: "Lines", lineAbove: "Line above", lineBelow: "Line below",
     up: "Move text up", middle: "Middle", middleAria: "Centre text vertically", down: "Move text down", edit: "Edit text",
     actions: "Actions", share: "Share", copy: "Copy", save: "Save", fullscreen: "Full screen", close: "Close",
     page: (i, n) => "Image " + i + " of " + n,
@@ -120,21 +122,36 @@ function inkBounds(pixels, w, h, margin) {
 function shareStyle(data, theme, mode) {
   const probe = activeDocument.body.createDiv({ cls: "quote-card-previews qc-share-probe", attr: { "aria-hidden": "true" } });
   const col = probe.createDiv({ cls: "quote-card-preview qc-force-" + mode });
-  buildCard(col.createDiv(), Object.assign({}, data, { author: "A", url: null }), theme);
+  // Mit Akzent und Übersetzung, damit sich deren Schrift ablesen lässt
+  buildCard(col.createDiv(), Object.assign({}, data, { author: "A", url: null, quote: "x *x*", translation: "x" }), theme);
   const card = col.querySelector(".quote-card");
   const get = (sel) => window.getComputedStyle(sel ? card.querySelector(sel) : card);
   const c = get(), q = get(".quote-card-text"), src = get(".quote-card-source"), mark = get(".quote-card-mark");
+  const acc = get(".quote-card-accent"), tr = get(".quote-card-translation");
   const qSize = parseFloat(q.fontSize) || 16;
+  const em = (cs) => (cs.letterSpacing && cs.letterSpacing !== "normal" ? parseFloat(cs.letterSpacing) / (parseFloat(cs.fontSize) || 16) : 0);
   const style = {
     bg: c.backgroundColor,
     color: c.color,
     quoteFont: q.fontFamily,
     quoteWeight: q.fontWeight,
     lineHeight: (parseFloat(q.lineHeight) / qSize) || 1.3,
+    quoteSpacing: em(q),
     sourceFont: src.fontFamily,
     sourceWeight: src.fontWeight,
+    sourceItalic: src.fontStyle === "italic",
+    sourceSpacing: em(src),
+    // Größer als üblich nur, wo das Design es vorsieht (Pairing: kursive Quelle)
+    sourceScale: clampNum(parseFloat(src.getPropertyValue("--qc-source-scale")), 0.5, 2, 1),
     upper: src.textTransform === "uppercase",
+    markFont: mark.fontFamily,
+    markWeight: mark.fontWeight,
     markRatio: (parseFloat(mark.fontSize) / qSize) || 2.5,
+    accent: { family: acc.fontFamily, weight: acc.fontWeight, italic: acc.fontStyle === "italic",
+      ratio: clampNum((parseFloat(acc.fontSize) || qSize) / qSize, 0.5, 2, 1), spacing: em(acc) },
+    trFont: tr.fontFamily,
+    trWeight: tr.fontWeight,
+    trItalic: tr.fontStyle === "italic",
     headings: {},
     mode,
   };
@@ -197,7 +214,7 @@ function wrapText(ctx, text, maxWidth) {
 }
 
 // Bild(er) zum Teilen zeichnen. opts: signature, guides (Safezone markieren), offset (-1 oben … 1 unten),
-// scale (Schriftgröße, 0,4–1,6), align ("left" | "center" | "right"), frame (feiner Rahmen),
+// scale (Schriftgröße, 0,4–1,6), align ("left" | "center" | "right"), rule ("none" | "above" | "below" | "both"), frame (feiner Rahmen),
 // fx (Grain, Verlauf, Kratzer & Staub; Schlüssel wie in den Einstellungen, sonst gelten diese),
 // cutout (freigestellt: kein Hintergrund, transparent), trim (freigestellt eng um den Text zuschneiden), textColor (#rrggbb, sonst Farbe des Themes).
 // Passt der Text nicht mehr gut lesbar auf ein Bild, verteilt er sich auf mehrere Bilder (Karussell) statt gekürzt zu werden.
@@ -220,7 +237,10 @@ async function drawShareImages(data, style, format, opts) {
       await Promise.all([
         fonts.load(font(style.quoteWeight, 80, style.quoteFont)),
         fonts.load(font(style.quoteWeight, 40, style.quoteFont, true)),
-        fonts.load(font(style.sourceWeight, 30, style.sourceFont)),
+        fonts.load(font(style.sourceWeight, 30, style.sourceFont, style.sourceItalic)),
+        style.markFont ? fonts.load(font(style.markWeight, 80, style.markFont)) : Promise.resolve(),
+        style.accent ? fonts.load(font(style.accent.weight, 80, style.accent.family, style.accent.italic)) : Promise.resolve(),
+        style.trFont ? fonts.load(font(style.trWeight, 40, style.trFont, style.trItalic)) : Promise.resolve(),
         style.bodyFont ? fonts.load(font(style.bodyWeight, 40, style.bodyFont)) : Promise.resolve(),
         ...Object.values(style.headings || {}).map((hd) => fonts.load(font(hd.weight, 60, hd.family, hd.italic))),
       ]);
@@ -232,11 +252,15 @@ async function drawShareImages(data, style, format, opts) {
   const trim = cutout && !!opts.trim;
   const ink = safeHex(opts.textColor);
   const fg = ink || style.color;
+  // Zusatzinfos (Quelle, Übersetzung, Signatur, Striche) durchscheinend, mit mindestens 4,5 : 1 Kontrast
+  const meta = metaAlpha(toHex(fg), toHex(style.bg));
+  const rule = isText ? "none" : ruleOf(opts.rule);
+  const ruleWidth = Math.max(2, Math.round(w * 0.0025));
 
   // Quellenzeile oben (auf jedem Bild gleich)
-  const srcSize = Math.round(w * 0.028);
-  const srcSpacing = Math.round(srcSize * 0.04) + "px";
-  const srcFont = font(style.sourceWeight, srcSize, style.sourceFont);
+  const srcSize = Math.round(w * 0.028 * (style.sourceScale || 1));
+  const srcSpacing = (srcSize * (Number.isFinite(style.sourceSpacing) ? style.sourceSpacing : 0.04)).toFixed(1) + "px";
+  const srcFont = font(style.sourceWeight, srcSize, style.sourceFont, style.sourceItalic);
   const srcText = [data.author, data.source, data.place].filter(Boolean).join(" · ");
   ctx.font = srcFont;
   spacing(srcSpacing);
@@ -289,32 +313,112 @@ async function drawShareImages(data, style, format, opts) {
         first = false;
       }
     } else {
-      // Zitat: Anführungszeichen, Zitat, darunter klein und kursiv die Übersetzung
-      const qSpacing = (-sz * 0.01).toFixed(1) + "px";
-      const markH = sz * style.markRatio * 0.55;
-      out.push({ text: "“", font: font(style.quoteWeight, sz * style.markRatio, style.quoteFont), y: 0, t0: 0, t1: markH, base: "top", spacing: "0px", mark: true });
-      yy = markH;
+      // Zitat: Strich, Anführungszeichen, Zitat (mit Akzenten), Strich, darunter klein und kursiv die Übersetzung
+      const qSpacing = (sz * (Number.isFinite(style.quoteSpacing) ? style.quoteSpacing : -0.01)).toFixed(1) + "px";
       const qf = font(style.quoteWeight, sz, style.quoteFont);
-      ctx.font = qf;
-      spacing(qSpacing);
+      const acc = style.accent || { family: style.quoteFont, weight: style.quoteWeight, italic: true, ratio: 1, spacing: 0 };
+      const af = font(acc.weight, sz * acc.ratio, acc.family, acc.italic);
+      const aSpacing = (sz * acc.ratio * acc.spacing).toFixed(1) + "px";
+      const look = (accent) => (accent ? [af, aSpacing] : [qf, qSpacing]);
+      const widthOf = (text, accent) => { const [f, sp] = look(accent); ctx.font = f; spacing(sp); return ctx.measureText(text).width; };
+      const gap = sz * 0.6;
+      const mf = font(style.markWeight || style.quoteWeight, sz * style.markRatio, style.markFont || style.quoteFont);
+      // Sichtbarer Anfang des Anführungszeichens unter seiner Oberkante, damit der Strich darüber gleich viel Luft hat wie darunter
+      ctx.font = mf;
+      ctx.textBaseline = "top";
+      spacing("0px");
+      const markInk = -(ctx.measureText("“").actualBoundingBoxAscent || 0);
+      ctx.textBaseline = "alphabetic";
+      const markH = sz * style.markRatio * 0.55;
+      let markY = 0;
+      if (ruleAbove(rule)) {
+        out.push({ rule: true, text: "", y: 0, t0: 0, t1: 0, base: "alphabetic", spacing: "0px" });
+        markY = gap - markInk;
+      }
+      out.push({ text: "“", font: mf, y: markY, t0: 0, t1: markY + markH, base: "top", spacing: "0px", mark: true });
+      yy = markY + markH;
+      // Absatz in Zeilen: Wörter aus Teilen in Zitat- oder Akzentschrift, eigene Zeilenumbrüche bleiben.
+      // Steht in der letzten Zeile nur ein Wort, rückt das letzte Wort der Zeile davor mit herunter (ausgewogener Flattersatz).
+      const space = () => widthOf(" ", false);
+      const wordWidth = (word) => word.reduce((n, p) => n + widthOf(p.text, p.accent), 0);
+      const quoteLines = (text) => {
+        const lines = [];
+        for (const seg of String(text).split("\n")) {
+          const words = [];
+          let cur = null;
+          for (const r of quoteRuns(seg)) {
+            for (const part of r.text.split(/(\s+)/)) {
+              if (!part) continue;
+              if (!part.trim()) { cur = null; continue; }
+              if (!cur) { cur = []; words.push(cur); }
+              cur.push({ text: part, accent: r.accent });
+            }
+          }
+          const segLines = [];
+          let line = [], lw = 0;
+          for (const word of words) {
+            const ww = wordWidth(word);
+            if (line.length && lw + space() + ww > maxW) { segLines.push(line); line = [word]; lw = ww; }
+            else { lw += (line.length ? space() : 0) + ww; line.push(word); }
+          }
+          segLines.push(line);
+          const n = segLines.length;
+          if (n >= 2 && segLines[n - 1].length === 1 && segLines[n - 2].length >= 3) {
+            const moved = segLines[n - 2][segLines[n - 2].length - 1];
+            if (wordWidth(moved) + space() + wordWidth(segLines[n - 1][0]) <= maxW) {
+              segLines[n - 2] = segLines[n - 2].slice(0, -1);
+              segLines[n - 1] = [moved, segLines[n - 1][0]];
+            }
+          }
+          lines.push(...segLines);
+        }
+        return lines;
+      };
+      // Zeile als Folge von Läufen gleicher Schrift, mit Abstand vom Zeilenanfang
+      const toRuns = (words) => {
+        const runs = [];
+        words.forEach((word, i) => {
+          if (i && runs.length) runs[runs.length - 1].text += " ";
+          for (const p of word) {
+            const last = runs[runs.length - 1];
+            if (last && last.accent === p.accent) last.text += p.text;
+            else runs.push({ text: p.text, accent: p.accent });
+          }
+        });
+        let dx = 0;
+        for (const r of runs) {
+          [r.font, r.spacing] = look(r.accent);
+          r.dx = dx;
+          dx += widthOf(r.text, r.accent);
+        }
+        return runs;
+      };
       // Absätze mit kleinem Abstand wie auf der Karte (0,7 der Schriftgröße) statt einer ganzen Leerzeile
       quoteParas(data.quote).forEach((text, para) => {
         if (para) yy += sz * 0.7;
-        for (const line of wrapText(ctx, text, maxW)) {
+        for (const words of quoteLines(text)) {
+          const runs = toRuns(words);
           const t0 = yy;
           yy += sz * lh;
-          out.push({ text: line, font: qf, y: yy - sz * (lh - 1) / 2, t0, t1: yy, base: "alphabetic", spacing: qSpacing, para });
+          out.push({ text: runs.map((r) => r.text).join(""), runs, font: qf, y: yy - sz * (lh - 1) / 2, t0, t1: yy, base: "alphabetic", spacing: qSpacing, para });
         }
       });
+      const trSize = sz * trRatio;
+      if (ruleBelow(rule)) {
+        // Strich: gleich viel Luft zur Schrift darüber und darunter
+        const base = out[out.length - 1].y;
+        const ry = base + sz * 0.22 + gap;
+        out.push({ rule: true, text: "", y: ry, t0: yy, t1: ry + ruleWidth, base: "alphabetic", spacing: "0px" });
+        yy = data.translation ? ry + gap - trSize * 0.73 : ry + ruleWidth;
+      } else if (data.translation) yy += sz * 0.5;
       if (data.translation) {
-        yy += sz * 0.5;
-        const tf = font(style.quoteWeight, sz * trRatio, style.quoteFont, true);
+        const tf = font(style.trWeight || "400", trSize, style.trFont || style.quoteFont, style.trItalic !== false);
         ctx.font = tf;
         spacing("0px");
         for (const line of wrapText(ctx, data.translation, maxW)) {
           const t0 = yy;
-          yy += sz * trRatio * 1.45;
-          out.push({ text: line, font: tf, y: yy, t0, t1: yy, base: "alphabetic", spacing: "0px", alpha: 0.85 });
+          yy += trSize * 1.45;
+          out.push({ text: line, font: tf, y: yy, t0, t1: yy, base: "alphabetic", spacing: "0px", alpha: meta });
         }
       }
     }
@@ -367,11 +471,6 @@ async function drawShareImages(data, style, format, opts) {
   const paged = pages.length > 1;
   const bottom = bottomFor(paged);
 
-  const apply = (op) => {
-    ctx.font = op.font;
-    ctx.textBaseline = op.base;
-    spacing(op.spacing);
-  };
   const paint = (ops, index, guides) => {
     const canvas = activeDocument.createElement("canvas");
     canvas.width = w;
@@ -405,25 +504,45 @@ async function drawShareImages(data, style, format, opts) {
     c.textBaseline = "alphabetic";
     c.font = srcFont;
     cs(srcSpacing);
+    c.globalAlpha = meta;
     let y = safe.top;
     for (const line of srcLines) {
       y += srcSize * 1.5;
       c.fillText(line, startX(c.measureText(line).width), y);
     }
+    c.globalAlpha = 1;
     // Sichtbare Schrift (Tinte) messen, Zeilen ausrichten
     let inkTop = Infinity, inkBottom = -Infinity;
+    // Maße einer Zeile; Zeilen mit Akzenten bestehen aus mehreren Läufen in verschiedenen Schriften
+    const measure = (op) => {
+      const parts = op.runs && op.runs.length ? op.runs : [{ text: op.text || " ", font: op.font, spacing: op.spacing, dx: 0 }];
+      let ascent = 0, descent = 0, left = 0, inkRight = 0, width = 0;
+      parts.forEach((r, i) => {
+        ctx.font = r.font;
+        ctx.textBaseline = op.base;
+        spacing(r.spacing);
+        const m = ctx.measureText(r.text);
+        ascent = Math.max(ascent, Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : parseFloat(r.font) * 0.75);
+        descent = Math.max(descent, Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : parseFloat(r.font) * 0.2);
+        if (i === 0) left = m.actualBoundingBoxLeft > 0 ? m.actualBoundingBoxLeft : 0;
+        // Rechtsbündig an der sichtbaren Schrift ausrichten, ohne den Leerraum nach dem letzten Zeichen
+        if (i === parts.length - 1) inkRight = r.dx + (m.actualBoundingBoxRight > 0 ? m.actualBoundingBoxRight : m.width);
+        width = r.dx + m.width;
+      });
+      if (op.base === "top" && ascent < 0) ascent = 0;
+      return { ascent, descent, left, inkRight, width };
+    };
     const placed = ops.map((op) => {
-      apply(op);
-      const m = ctx.measureText(op.text || " ");
-      const ascent = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : parseFloat(op.font) * 0.75;
-      const descent = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : parseFloat(op.font) * 0.2;
-      const left = m.actualBoundingBoxLeft > 0 ? m.actualBoundingBoxLeft : 0;
-      // Rechtsbündig an der sichtbaren Schrift ausrichten, ohne den Leerraum nach dem letzten Zeichen
-      const inkRight = m.actualBoundingBoxRight > 0 ? m.actualBoundingBoxRight : m.width;
-      const x = center ? (w - m.width) / 2 : right ? w - pad - inkRight : pad + left;
+      if (op.rule) {
+        inkTop = Math.min(inkTop, op.y - ruleWidth / 2);
+        inkBottom = Math.max(inkBottom, op.y + ruleWidth / 2);
+        return Object.assign({}, op, { x: pad });
+      }
+      const m = measure(op);
+      const x = center ? (w - m.width) / 2 : right ? w - pad - m.inkRight : pad + m.left;
       if (op.text) {
-        inkTop = Math.min(inkTop, op.y - ascent);
-        inkBottom = Math.max(inkBottom, op.y + descent);
+        inkTop = Math.min(inkTop, op.y - m.ascent);
+        inkBottom = Math.max(inkBottom, op.y + m.descent);
       }
       return Object.assign({}, op, { x });
     });
@@ -439,19 +558,22 @@ async function drawShareImages(data, style, format, opts) {
       shift = Math.min(Math.max(shift, top - inkTop), Math.max(top - inkTop, bottom - inkBottom));
     }
     for (const op of placed) {
-      c.font = op.font;
       c.textBaseline = op.base;
-      cs(op.spacing);
-      c.globalAlpha = op.alpha || 1;
+      c.globalAlpha = op.rule ? meta : op.alpha || 1;
       c.fillStyle = op.color || fg;
-      c.fillText(op.text, op.x, op.y + shift);
+      if (op.rule) { c.fillRect(pad, Math.round(op.y + shift - ruleWidth / 2), maxW, ruleWidth); continue; }
+      for (const r of op.runs && op.runs.length ? op.runs : [{ text: op.text, font: op.font, spacing: op.spacing, dx: 0 }]) {
+        c.font = r.font;
+        cs(r.spacing);
+        c.fillText(r.text, op.x + r.dx, op.y + shift);
+      }
     }
     c.globalAlpha = 1;
     c.fillStyle = fg;
     c.textBaseline = "alphabetic";
     c.font = srcFont;
     cs(srcSpacing);
-    c.globalAlpha = 0.75;
+    c.globalAlpha = meta;
     // Signatur unten, z. B. Webseite oder Instagram-Name; im Karussell rechts die Seitenzahl.
     // Grundlinie um die Unterlänge angehoben, damit auch „/“, „g“ oder „p“ in der Safezone bleiben.
     const footY = trim ? Math.round(inkBottom + shift + srcSize * 2.2) : h - safe.bottom - Math.round(srcSize * 0.3);
@@ -585,8 +707,10 @@ class ShareModal extends Modal {
     this.scale = 1;
     // Ausrichtung: vom Zitat (Eigenschaft „align“), sonst aus den Einstellungen; Fließtext linksbündig
     this.align = this.kind === "quote" ? alignOf(this.data.align) || alignOf(plugin.settings.quoteAlign) || "left" : "left";
-    // Schrift der Zitate: Layout aus den Einstellungen, im Dialog je Bild änderbar
+    // Design, Stärke und Striche der Zitate: aus den Einstellungen, im Dialog je Bild änderbar
     this.layout = layoutOf(plugin.settings.quoteLayout);
+    this.bold = isBold(plugin.settings.quoteWeight);
+    this.rule = ruleOf(plugin.settings.quoteRule);
     this.frame = false;
     this.page = 0;
     this.blobs = [];
@@ -613,7 +737,7 @@ class ShareModal extends Modal {
     el.empty();
     const T = shareText();
     this.stage = el.createDiv({ cls: "qc-share-stage" });
-    this.img = this.stage.createEl("img", { cls: "qc-share-image", attr: { alt: (this.kind === "text" ? T.altText : T.altQuote) + this.data.quote } });
+    this.img = this.stage.createEl("img", { cls: "qc-share-image", attr: { alt: this.kind === "text" ? T.altText + this.data.quote : T.altQuote + quotePlain(this.data.quote) } });
     this.stage.addEventListener("click", () => this.setClean(!this.modalEl.hasClass("is-clean")));
     // Karussell: zwischen den Bildern blättern
     this.pager = el.createDiv({ cls: "qc-share-pager is-hidden", attr: { role: "group", "aria-label": T.pager } });
@@ -767,14 +891,19 @@ class ShareModal extends Modal {
       this.sizeValue.setText(Math.round(this.scale * 100) + " %");
       this.renderSoon();
     });
-    // Zitate: Schrift wie Layout 1 (Schrift aus den Einstellungen) oder Layout 2 (Avenir Next)
+    // Zitate: Design (klassisch, Avenir Next, Pairing) und Stärke (Regular oder Bold)
     this.layoutButtons = [];
+    this.weightButtons = [];
     if (this.kind === "quote") {
       const layouts = group(panel("text"), T.layout);
-      const firstFamily = (safeFont(this.plugin.settings.quoteFont) || DEFAULTS.quoteFont).split(",")[0].replace(/["']/g, "").trim();
-      this.layoutButtons = [["classic", firstFamily || "Georgia"], ["avenir", "Avenir Next"]]
+      const firstFamily = (safeFont(this.plugin.settings.quoteFont) || DEFAULTS.quoteFont).split(",")[0].replace(/["']/g, "").trim() || "Georgia";
+      this.layoutButtons = [["classic", firstFamily], ["avenir", "Avenir Next"], ["pairing", "Avenir + " + firstFamily]]
         .map(([key, name]) => [key, chip(layouts, name, null, () => { this.layout = key; this.render(); })]);
       panel("text").insertBefore(layouts, size);
+      const weights = group(panel("text"), T.weight);
+      this.weightButtons = [[false, T.regular], [true, T.bold]]
+        .map(([key, name]) => [key, chip(weights, name, null, () => { this.bold = key; this.render(); })]);
+      panel("text").insertBefore(weights, size);
     }
     const look = group(panel("text"), T.text);
     // Ausrichtung als Symbole: linksbündig, zentriert, rechtsbündig
@@ -787,6 +916,19 @@ class ShareModal extends Modal {
     });
     this.frameButton = chip(look, T.frame, null, () => { this.frame = !this.frame; this.render(); });
     this.sourceButton = chip(look, this.kind === "text" ? T.title : T.source, null, () => { this.showSource = !this.showSource; this.render(); });
+    // Striche ober- und unterhalb des Zitats, einzeln an- und ausschaltbar
+    this.ruleButtons = [];
+    if (this.kind === "quote") {
+      const lines = group(panel("text"), T.lines);
+      const toggle = (which) => {
+        let above = ruleAbove(this.rule), below = ruleBelow(this.rule);
+        if (which === "above") above = !above;
+        else below = !below;
+        this.rule = above && below ? "both" : above ? "above" : below ? "below" : "none";
+        this.render();
+      };
+      this.ruleButtons = [["above", chip(lines, T.lineAbove, null, () => toggle("above"))], ["below", chip(lines, T.lineBelow, null, () => toggle("below"))]];
+    }
     // Textfarbe: Auto (wie das Theme), Weiß, Schwarz, die Farbthemen oder eine eigene Farbe
     const ink = palette(panel("text"), T.textColor);
     const setInk = (v) => { this.textColor = inkChoice(v); this.remember(); this.render(); };
@@ -831,7 +973,7 @@ class ShareModal extends Modal {
     };
     this.shareButton = action("share", T.share, () => this.share(), true);
     if (navigator.clipboard && window.ClipboardItem) action("copy", T.copy, () => this.copy());
-    action("download", T.save, () => this.save());
+    this.saveButton = action("download", T.save, () => this.save());
     action("maximize", T.fullscreen, () => this.setClean(true));
     action("x", T.close, () => this.close());
     this.render();
@@ -929,9 +1071,11 @@ class ShareModal extends Modal {
     mark(this.guideButton, this.showGuides);
     for (const [k, b] of this.alignButtons) mark(b, k === this.align);
     for (const [k, b] of this.layoutButtons) mark(b, k === this.layout);
+    for (const [k, b] of this.weightButtons) mark(b, k === this.bold);
+    for (const [k, b] of this.ruleButtons) mark(b, k === "above" ? ruleAbove(this.rule) : ruleBelow(this.rule));
     mark(this.frameButton, this.frame);
     this.centerButton.toggleClass("is-active", this.offset === 0);
-    const look = Object.assign({}, this.data, { layout: this.layout });
+    const look = Object.assign({}, this.data, { layout: this.layout, bold: this.bold, rule: this.rule });
     for (const [k, b] of this.themeButtons) {
       mark(b, k === this.theme);
       const st = shareStyle(look, k, this.mode);
@@ -961,7 +1105,7 @@ class ShareModal extends Modal {
     const data = this.showSource ? this.data : Object.assign({}, this.data, { author: "", source: "", place: "" });
     const result = await drawShareImages(data, style, this.format, {
       signature: this.plugin.settings.shareSignature, guides: this.showGuides, offset: this.offset,
-      scale: this.scale, align: this.align, frame: this.frame,
+      scale: this.scale, align: this.align, frame: this.frame, rule: this.rule,
       cutout: this.cutout, trim: this.trim, textColor: ink,
       fx: {
         grainOn: this.grain.on, grainAmount: this.grain.amount, grainType: this.grain.type,
@@ -977,11 +1121,13 @@ class ShareModal extends Modal {
     if (this.page >= this.blobs.length) this.page = 0;
     this.note.setText(result.pages > 1 ? shareText().carousel(result.pages) : "");
     this.showImage();
+    // Eine Hauptaktion: Teilen, wo es geht, sonst Speichern
     this.shareButton.toggleClass("is-hidden", !this.canShare());
+    this.saveButton.toggleClass("mod-cta", !this.canShare());
   }
 
   imageFiles() {
-    return this.blobs.map((b, i) => new File([b], shareFileName(this.data.quote, i, this.blobs.length), { type: "image/png" }));
+    return this.blobs.map((b, i) => new File([b], shareFileName(this.kind === "quote" ? quotePlain(this.data.quote) : this.data.quote, i, this.blobs.length), { type: "image/png" }));
   }
 
   canShare() {
@@ -1028,7 +1174,7 @@ class ShareModal extends Modal {
       }
       const saved = [];
       for (let i = 0; i < this.blobs.length; i++) {
-        const name = shareFileName(this.data.quote, i, this.blobs.length).replace(/\.png$/, "");
+        const name = shareFileName(this.kind === "quote" ? quotePlain(this.data.quote) : this.data.quote, i, this.blobs.length).replace(/\.png$/, "");
         let path = folder + "/" + name + ".png";
         for (let k = 2; vault.getAbstractFileByPath(path); k++) path = folder + "/" + name + " " + k + ".png";
         await vault.createBinary(path, await this.blobs[i].arrayBuffer());

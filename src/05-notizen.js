@@ -617,6 +617,8 @@ class NoteFooter extends MarkdownRenderChild {
     const foot = el.createDiv({ cls: "note-footer" });
     foot.style.setProperty("--nf-light", "var(--nh-" + th + "-light)");
     foot.style.setProperty("--nf-dark", "var(--nh-" + th + "-dark)");
+    foot.style.setProperty("--nf-meta-light", "var(--nh-" + th + "-meta-light)");
+    foot.style.setProperty("--nf-meta-dark", "var(--nh-" + th + "-meta-dark)");
     const col = (label) => { const c = foot.createDiv({ cls: "note-footer-col" }); c.createSpan({ cls: "note-header-label note-footer-label", text: label }); return c; };
 
     const resolved = this.app.metadataCache.resolvedLinks || {};
