@@ -286,7 +286,7 @@ const ADD_TEXT = {
     done: "Fertig", doneP: (c, s) => `${c} Ordner und Dateien angelegt` + (s ? `, ${s} übersprungen, weil es sie schon gab.` : ", nichts überschrieben."),
     nextSteps: "So geht es weiter", openHome: "Startseite öffnen", open: "Öffnen", pasteHome: "Block in deine Startseite einfügen", copyAgain: "Kopieren",
     copied: "Kopiert", insertHint: "Vorlagen fügst du über Obsidians Befehl „Vorlage einfügen“ ein.",
-    templaterHint: "In Templater „Trigger Templater on new file creation“ einschalten, dann bekommen neue Notizen ihre Vorlage von selbst. Das gilt pro Gerät.",
+    templaterHint: "Neue Notizen bekommen ihre Vorlage von selbst: Compass fügt sie nach den Ordnerregeln in Templater ein. Templaters Schalter „Trigger Templater on new file creation“ brauchst du dafür nicht.",
     howto: "How To in den Einstellungen", close: "Schließen",
   },
   en: {
@@ -336,7 +336,7 @@ const ADD_TEXT = {
     done: "Done", doneP: (c, s) => `Created ${c} folders and files` + (s ? `, skipped ${s} that already existed.` : ", nothing overwritten."),
     nextSteps: "What’s next", openHome: "Open home page", open: "Open", pasteHome: "Paste the block into your home page", copyAgain: "Copy",
     copied: "Copied", insertHint: "Insert templates with Obsidian’s “Insert template” command.",
-    templaterHint: "In Templater, turn on “Trigger Templater on new file creation” so new notes get their template by themselves. This applies per device.",
+    templaterHint: "New notes get their template by themselves: Compass inserts it following the folder rules in Templater. You don’t need Templater’s “Trigger Templater on new file creation” for this.",
     howto: "How To in the settings", close: "Close",
   },
 };

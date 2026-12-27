@@ -3,13 +3,13 @@ const PLUGIN_TEXT = {
   de: {
     shareQuote: "Zitat teilen", shareText: "Text als Bild teilen", setup: "Einrichtung starten / Start setup", saveQuote: "Markierung als Zitat speichern",
     saveAsQuote: "Als Zitat speichern", shareSelection: "Auswahl als Bild teilen", shareParagraph: "Absatz als Bild teilen",
-    templater: "Compass: Ordner-Vorlagen an Templater übergeben. Jetzt in den Templater-Einstellungen „Trigger Templater on new file creation“ einschalten.",
+    templater: "Compass: Ordner-Vorlagen an Templater übergeben. Neue Notizen bekommen ihre Vorlage jetzt von selbst.",
     noText: "Kein Text markiert. Tippe deinen Text unten ein oder markiere vorher eine Stelle.",
   },
   en: {
     shareQuote: "Share quote", shareText: "Share text as image", setup: "Start setup", saveQuote: "Save selection as quote",
     saveAsQuote: "Save as quote", shareSelection: "Share selection as image", shareParagraph: "Share paragraph as image",
-    templater: "Compass: folder templates handed to Templater. Now turn on “Trigger Templater on new file creation” in Templater’s settings.",
+    templater: "Compass: folder templates handed to Templater. New notes now get their template by themselves.",
     noText: "No text selected. Type your text below or select a passage first.",
   },
 };
@@ -168,7 +168,10 @@ module.exports = class QuoteCardPlugin extends Plugin {
       void this.saveSettings();
     }));
     // Beim Öffnen die Karte zeigen, nicht ihren Code
-    new CursorGuard(this).load();
+    this.cursorGuard = new CursorGuard(this);
+    this.cursorGuard.load();
+    // Neue Notizen bekommen die Vorlage ihres Ordners, ohne Ordner wird gefragt
+    new NewNoteTemplates(this).load();
     // Bilder und Videos anordnen (Leiste über dem Embed in der Live-Vorschau)
     this.media = new MediaBar(this);
     this.onEachWindow((doc) => this.media.load(doc));

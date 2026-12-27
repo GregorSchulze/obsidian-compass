@@ -271,6 +271,9 @@ const NOTE_DEFAULTS = {
   showFooter: true,
   showNav: true,
   templateFolder: "99 System/_Template",
+  // Neue Notizen: Vorlage nach den Ordnerregeln von Templater; ohne Ordner "ask" (nachfragen), "" (leer) oder Pfad einer Vorlage
+  newNoteTemplates: true,
+  rootTemplate: "ask",
   // Oberster Ordner → Farbthema, z. B. { "40 Quotes": "blau" }. Leer: Es gelten Vorlage, Block und Standard.
   folderThemes: {},
   templateThemes: {
@@ -411,7 +414,7 @@ const HOWTO = {
         "Unter „Themen“ wählt „Grundsystem“ alles Wichtige aus, wenn man noch nicht weiß, wie man anfangen soll.",
         "Vor dem Anlegen zeigt eine Vorschau den Ordnerbaum. Vorhandenes wird nie überschrieben.",
         "Empfohlene Plugins: Am Ende öffnet ein Knopf pro Plugin seine offizielle Seite in Obsidian.",
-        "Nach der Installation von Templater: „Trigger Templater on new file creation“ einschalten, pro Gerät.",
+        "Neue Notizen bekommen die Vorlage ihres Ordners von selbst, ohne Ordner fragt Compass. Die Ordnerregeln stehen in Templater, den Schalter „Trigger Templater on new file creation“ brauchst du nicht.",
         "Vault mit Notizen: „Einrichtung starten“ bietet „In meinen Vault einbauen“. Compass nutzt dann deine Ordner und Vorlagen und ergänzt nur, was du auswählst.",
       ],
     },
@@ -540,7 +543,7 @@ const HOWTO = {
         "On the topics step, “I don’t know yet” picks the basic system with everything important, if you’re not sure how to start.",
         "Before anything is created, a preview shows the folder tree. Nothing that already exists is ever overwritten.",
         "Recommended plugins: at the end, one button per plugin opens its official page in Obsidian.",
-        "After installing Templater: turn on “Trigger Templater on new file creation”, per device.",
+        "New notes get their folder’s template by themselves; outside folders Compass asks. The folder rules live in Templater; you don’t need its “Trigger Templater on new file creation” switch.",
         "Vault with notes: “Start setup” offers “Add to my vault”. Compass then uses your folders and templates and only adds what you choose.",
       ],
     },

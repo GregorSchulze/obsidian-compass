@@ -61,6 +61,13 @@ const SETTINGS_TEXT = {
     templates: "Vorlagen", templateFolder: "Vorlagen-Ordner", templateFolderDesc: "Hier liegen deine Vorlagen. Jede Vorlage kann ein eigenes Farbthema bekommen.",
     templatesInfo: "Eine Änderung wirkt sofort auf alle Notizen dieser Vorlage, auch auf bestehende. Die Notiz erkennt ihre Vorlage an der Eigenschaft „vorlage“, z. B. vorlage: Write.",
     allTemplates: "Alle Vorlagen auf Standard-Thema", allTemplatesDesc: "Hebt alle Zuordnungen auf. Danach haben alle Köpfe das Standard-Thema.",
+    newNotes: "Neue Notizen", newNotesOn: "Vorlage einfügen",
+    newNotesOnDesc: "Legst du eine Notiz in einem Ordner an, kommt die Vorlage des Ordners hinein. Unterordner ohne eigene Regel nehmen die des Oberordners. Compass füllt nur leere Notizen, die du gerade angelegt hast.",
+    rootTemplate: "Notiz ohne Ordner", rootTemplateDesc: "Für Notizen in der obersten Ebene deines Vaults.", rootAsk: "Vorlage auswählen", rootEmpty: "Leer lassen",
+    rulesTitle: (n) => n + (n === 1 ? " Ordnerregel" : " Ordnerregeln") + " aus Templater", rulesNone: "keine Vorlage", openTemplater: "Ordnerregeln bearbeiten",
+    rulesDesc: "Welche Vorlage in welchen Ordner gehört, stellst du in Templater unter „Folder templates“ ein. Ordner unter „Excluded folders“ bekommen keine.",
+    noTemplater: "Ordnerregeln und Platzhalter wie das Datum kommen aus dem Plugin Templater. Ohne Templater fragt Compass nur bei Notizen ohne Ordner und setzt Datum und Titel selbst ein.",
+    templaterOn: "Auf diesem Gerät fügt Templater die Ordnervorlagen selbst ein („Trigger Templater on new file creation“). Schalte das in Templater aus, dann übernimmt Compass. Das ist sicherer: Mit diesem Schalter führt Templater Befehle in jeder neuen Datei aus, auch in Web-Clips.",
     themeColors: "Farben der Themen", previewIn: "Vorschau zeigen in", lightOf: (name) => name + " hell", darkOf: (name) => name + " dunkel",
     header: "Kopf", titleFont: "Schriftart Titel", titleSize: "Schriftgröße Titel", titleWeight: "Schriftdicke Titel",
     leadSize: "Schriftgröße Kernaussage", leadItalic: "Kernaussage kursiv", labelFont: "Schriftart Beschriftungen",
@@ -139,6 +146,13 @@ const SETTINGS_TEXT = {
     templates: "Templates", templateFolder: "Templates folder", templateFolderDesc: "Your templates live here. Every template can get its own colour theme.",
     templatesInfo: "A change applies at once to all notes from this template, including existing ones. A note knows its template from the property “template”, e.g. template: Write.",
     allTemplates: "All templates to the default theme", allTemplatesDesc: "Removes all assignments. Afterwards every header has the default theme.",
+    newNotes: "New notes", newNotesOn: "Insert template",
+    newNotesOnDesc: "When you create a note in a folder, it gets the folder’s template. Subfolders without their own rule use the parent’s. Compass only fills empty notes you just created.",
+    rootTemplate: "Note outside folders", rootTemplateDesc: "For notes at the top level of your vault.", rootAsk: "Choose a template", rootEmpty: "Leave empty",
+    rulesTitle: (n) => n + (n === 1 ? " folder rule" : " folder rules") + " from Templater", rulesNone: "no template", openTemplater: "Edit folder rules",
+    rulesDesc: "Which template belongs to which folder is set in Templater under “Folder templates”. Folders under “Excluded folders” get none.",
+    noTemplater: "Folder rules and placeholders such as the date come from the Templater plugin. Without Templater, Compass only asks for notes outside folders and fills in date and title itself.",
+    templaterOn: "On this device Templater inserts folder templates itself (“Trigger Templater on new file creation”). Turn that off in Templater and Compass takes over. That is safer: with this switch Templater runs commands in every new file, web clips included.",
     themeColors: "Theme colours", previewIn: "Show preview in", lightOf: (name) => name + " light", darkOf: (name) => name + " dark",
     header: "Header", titleFont: "Title font", titleSize: "Title font size", titleWeight: "Title font weight",
     leadSize: "Summary font size", leadItalic: "Summary in italics", labelFont: "Label font",
@@ -669,6 +683,31 @@ class QuoteCardSettings extends PluginSettingTab {
         await save();
         this.display();
       }));
+
+    // Neue Notizen: Vorlage nach den Ordnerregeln von Templater, ohne Ordner nachfragen
+    new Setting(containerEl).setName(T.newNotes).setHeading();
+    toggle(T.newNotesOn, T.newNotesOnDesc, "newNoteTemplates");
+    const fresh = new NewNoteTemplates(this.plugin);
+    const rootOptions = { ask: T.rootAsk, "": T.rootEmpty };
+    for (const f of fresh.templateList()) rootOptions[f.path] = templateKey(f.basename);
+    new Setting(containerEl).setName(T.rootTemplate).setDesc(T.rootTemplateDesc)
+      .addDropdown((d) => d.addOptions(rootOptions).setValue(Object.hasOwn(rootOptions, s.rootTemplate) ? s.rootTemplate : "ask")
+        .onChange(async (v) => { s.rootTemplate = v; await save(); }));
+    const tp = fresh.templater();
+    const found = fresh.rules();
+    const rules = found.rules.filter((r) => r && r.folder && typeof r.template === "string" && r.template.trim());
+    const rulesRow = new Setting(containerEl).setName(tp ? T.rulesTitle(rules.length) : "Templater")
+      .setDesc(!tp ? T.noTemplater : fresh.templaterTriggers(tp) ? T.templaterOn : T.rulesDesc);
+    if (tp && this.app.setting && typeof this.app.setting.openTabById === "function") {
+      rulesRow.addButton((b) => b.setButtonText(T.openTemplater).onClick(() => this.app.setting.openTabById("templater-obsidian")));
+    }
+    if (tp && (rules.length || found.ignore.length)) {
+      const list = containerEl.createEl("ul", { cls: "cmp-rule-list" });
+      const rows = rules.map((r) => [cleanFolder(r.folder) || "/", templateKey(r.template.trim().split("/").pop().replace(/\.md$/i, ""))])
+        .concat(found.ignore.map((f) => [cleanFolder(f), T.rulesNone]))
+        .sort((a, b) => a[0].localeCompare(b[0], uiLang(), { numeric: true }));
+      for (const [dir, name] of rows) list.createEl("li", { text: dir + " → " + name });
+    }
 
     new Setting(containerEl).setName(T.themeColors).setHeading();
     new Setting(containerEl).setName(T.previewIn)

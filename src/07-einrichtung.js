@@ -312,8 +312,8 @@ function firstRunSettings(stored) {
 // im (fast) leeren Vault die Einsteiger-Einrichtung, sonst einmal die Auswahl „In meinen Vault einbauen“ oder „Neu anfangen“.
 const autoSetupMode = (settings, noteCount) => (settings.setupDone ? null : noteCount <= 3 ? "setup" : "welcome");
 
-// Ordner-Vorlagen an Templater übergeben, sobald es installiert ist. Den Schalter „bei neuer Datei auslösen“
-// speichert Templater pro Gerät; den setzt die Person selbst.
+// Ordner-Vorlagen an Templater übergeben, sobald es installiert ist. Eingefügt werden sie von Compass (NewNoteTemplates),
+// Templaters eigener Schalter „bei neuer Datei auslösen“ bleibt aus.
 // opts.templates: Vorlagenordner, falls Templater noch keinen hat; opts.ignore: Ordner, in dem Templater nichts auslösen soll
 async function applyTemplaterSetup(app, plugin, opts = {}) {
   const list = plugin.settings.setupTemplater;
@@ -362,7 +362,7 @@ const SETUP_TEXT = {
     safeNote: "Vorhandene Ordner und Dateien bleiben unverändert. Fehlt etwas, kannst du die Einrichtung später erneut starten.",
     working: "Wird angelegt …", done: "Fertig", doneP: (c, s) => `${c} Ordner und Dateien angelegt` + (s ? `, ${s} übersprungen, weil es sie schon gab.` : "."),
     nextSteps: "Nächste Schritte", install: (n) => `${n} installieren`, open: "Öffnen",
-    templaterHint: "Nach der Installation von Templater: Einstellungen → Templater → „Trigger Templater on new file creation“ einschalten. Das gilt pro Gerät.",
+    templaterHint: "Sobald Templater installiert ist, bekommen neue Notizen die Vorlage ihres Ordners von selbst. Templaters Schalter „Trigger Templater on new file creation“ brauchst du dafür nicht.",
     openHome: "Startseite öffnen", openHowTo: "How To in den Einstellungen", error: "Die Einrichtung ist nicht vollständig durchgelaufen. Bereits Angelegtes bleibt erhalten.",
   },
   en: {
@@ -388,7 +388,7 @@ const SETUP_TEXT = {
     safeNote: "Existing folders and files stay as they are. If something is missing, you can run setup again later.",
     working: "Creating …", done: "Done", doneP: (c, s) => `Created ${c} folders and files` + (s ? `, skipped ${s} that already existed.` : "."),
     nextSteps: "Next steps", install: (n) => `Install ${n}`, open: "Open",
-    templaterHint: "After installing Templater: Settings → Templater → turn on “Trigger Templater on new file creation”. This applies per device.",
+    templaterHint: "Once Templater is installed, new notes get their folder’s template by themselves. You don’t need Templater’s “Trigger Templater on new file creation” for this.",
     openHome: "Open home page", openHowTo: "How To in the settings", error: "Setup did not finish completely. Everything created so far is kept.",
   },
 };

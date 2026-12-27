@@ -9,6 +9,7 @@ Quote cards, a quote of the day, coloured note headers, a home dashboard, image 
 - **Share as image.** Turn any quote or passage into an image for stories (9:16), posts (4:5) or squares (1:1). Images come in light or dark and keep text out of the areas Instagram covers. Long texts become a carousel. Pick the design, weight, lines and alignment per image. Background colours carry their names. Pick a text colour under Text: white, black, Rust & Gold (rust in light, gold in dark), any of the theme colours (always the variant that stands out in light or dark) or your own. Export just the text on a transparent background (Background → Cut out), in the full format or trimmed to the text, e.g. to place it on your own photo.
 - **Note header and footer.** A coloured header shows area, status, title, summary, date and sources. You can edit the title and summary right in the header. Each folder or template can have its own colour, from 14 themes. When you change the default theme, you tick which folders and templates take the new one.
 - **Colour per folder.** Keep one design and give every top-level folder its own colour, for headers and footers. Quote cards follow the theme in the Quotes tab, or the one set for their category. The colour follows when you rename the folder.
+- **Templates for new notes.** A new note in a folder gets the folder's template; subfolders without their own rule use the parent's. The rules are Templater's folder templates. For a note outside any folder, Compass asks which template to use, or leaves it empty or uses a fixed one, as you choose. Compass only fills empty notes you just created on this device, so you don't need Templater's "Trigger Templater on new file creation", which runs commands in every new file, web clips included.
 - **Folded properties.** Optionally, notes open with their properties folded.
 - **Cards, not code.** When a note opens with the cursor inside a Compass block, Live Preview would show its code. Compass moves the cursor to the line below, only right after opening. You can turn this off in the settings.
 - **Home dashboard.** The `home-dashboard` block shows a greeting, rotating quotes, tiles for your folders, reading progress and recently edited notes.
@@ -75,7 +76,7 @@ Property names are a separate setting, so lists and filters keep matching your n
 
 The setup suggests Templater, Homepage, Iconize, Notebook Navigator, Paste image rename and Remember cursor position, and explains how each works with Compass. It only opens their official pages in Obsidian. Installing them is up to you.
 
-With Templater, the setup adds folder templates only for folders that have none. Existing rules stay as they are, and a setup based on file-name rules keeps its mode.
+With Templater, the setup adds folder templates only for folders that have none. Existing rules stay as they are, and a setup based on file-name rules keeps its mode. Compass inserts the folder templates into new notes itself.
 
 ## Privacy and security
 

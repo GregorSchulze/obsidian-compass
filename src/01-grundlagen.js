@@ -5,7 +5,7 @@
 // Alles wird als Text gesetzt, nie als HTML. Links nur mit http oder https.
 // Außerdem: ```note-header``` für einen farbigen Kopf in normalen Notizen.
 // Aussehen in Einstellungen → Compass, getrennt nach Quotes und Notizen, gespeichert als CSS-Variablen.
-const { Plugin, MarkdownRenderChild, PluginSettingTab, Setting, setIcon, Notice, Modal, MarkdownView, Platform, normalizePath, Scope } = require("obsidian");
+const { Plugin, MarkdownRenderChild, PluginSettingTab, Setting, setIcon, Notice, Modal, FuzzySuggestModal, MarkdownView, Platform, normalizePath, Scope } = require("obsidian");
 
 const DEFAULTS = {
   mode: "auto",

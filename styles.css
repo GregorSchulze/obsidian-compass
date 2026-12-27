@@ -1549,6 +1549,8 @@ img.qc-media-resizing { max-width: none !important; height: auto !important; }
 .cmp-card small { grid-column: 2; color: var(--text-muted); font-family: var(--font-monospace); font-size: 0.75em; }
 .cmp-card[aria-pressed="true"], .cmp-basic[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--interactive-accent); background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.12); }
 .cmp-basic { display: block; width: 100%; height: auto; margin-top: 12px; text-align: left; white-space: normal; padding: 10px 12px; border-radius: 10px; }
+/* Ordnerregeln für neue Notizen, nur zum Lesen */
+.cmp-rule-list { margin: 0 0 1.2em; padding-left: 1.2em; color: var(--text-muted); font-size: var(--font-ui-smaller); line-height: 1.6; }
 .cmp-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
 /* Doppelte Klasse, damit Obsidians Regel „button:not(.clickable-icon)“ die Farbe nicht überdeckt */
 .cmp-swatches .cmp-swatch, .cmp-swatches .cmp-swatch:hover { width: 34px; height: 34px; padding: 0; border-radius: 50%; background: var(--nh-bg); box-shadow: inset 0 0 0 1px var(--background-modifier-border); }
