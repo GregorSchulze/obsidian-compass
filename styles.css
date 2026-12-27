@@ -919,6 +919,9 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-laven
 }
 .quote-card .quote-card-quote[contenteditable]:focus {
   box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 45%, transparent);
+  /* Beim Tippen jedes Leerzeichen behalten: Mit pre-line klappt ein Leerzeichen am Zeilenende zusammen,
+     der Browser setzt den nächsten Buchstaben davor, und aus „Zeile eins“ wird „Zeileeins“ */
+  white-space: pre-wrap;
 }
 
 /* Themen Mint und Ocker: Kontrast hell 11,1 : 1, dunkel 9,1 bzw. 8,6 : 1 */

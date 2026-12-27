@@ -138,3 +138,11 @@ test("CSS: Avenir Next nur aus dem System (local), nichts aus dem Netz; Absätze
   // Jede Kartenfarbe bringt ihre berechnete Transparenz mit
   for (const k of Object.keys(lib.THEMES)) assert.match(css, new RegExp("\\.quote-card\\.is-" + k + " \\{[^}]*--qc-meta: var\\(--nh-" + k + "-meta-light"), k);
 });
+
+test("Zitat bearbeiten: beim Tippen bleiben Leerzeichen am Zeilenende erhalten", () => {
+  // Angezeigt wird mit pre-line; beim Bearbeiten braucht es pre-wrap, sonst gehen Leerzeichen am Zeilenende verloren
+  const rule = css.match(/\.quote-card \.quote-card-quote\[contenteditable\]:focus \{([^}]*)\}/);
+  assert.ok(rule, "Regel für das fokussierte Zitat fehlt");
+  assert.match(rule[1], /white-space: pre-wrap;/);
+  assert.match(css, /\.quote-card \.quote-card-text \{[^}]*white-space: pre-line;/);
+});
