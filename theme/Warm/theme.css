@@ -3,6 +3,7 @@
 
   Aufgabe des Themes: Schrift und Farben überall in Obsidian, dazu Ordnerfarben in der Seitenleiste,
   Callouts, Tabellen, Gliederung und Druck (übernommen aus Blue Topaz, so wie Gregor es eingestellt hatte).
+  Ein Akzent zieht sich durch alles: gedecktes Tannengrün (Farbtrend 2027), in Style Settings änderbar.
   Nicht Aufgabe des Themes: die Bausteine des Plugins Quotes & Notes (Karten, Kopf, Footer, Teilen).
   Schriften kommen aus dem CSS-Snippet „schriften“.
 
@@ -81,6 +82,14 @@ settings:
     title: Farben
     type: heading
     level: 1
+  - id: warm-accent
+    title: Akzent
+    description: Eine Farbe zieht sich durchs ganze Design – Links, Häkchen, Schlagwörter, Auswahl, Listenpunkte, Zitatlinie, Schalter. Standard ist ein gedecktes Tannengrün (Farbtrend 2027).
+    type: variable-themed-color
+    format: hsl-split
+    opacity: false
+    default-light: '#2f5e4e'
+    default-dark: '#8dbfa8'
   - id: warm-text
     title: Fließtext
     type: variable-themed-color
@@ -97,11 +106,12 @@ settings:
     default-dark: '#ffffff'
   - id: warm-link
     title: Links
+    description: Standard ist die Akzentfarbe. Nur ändern, wenn Links anders aussehen sollen.
     type: variable-themed-color
     format: hex
     opacity: false
-    default-light: '#005a96'
-    default-dark: '#8ec5f0'
+    default-light: '#2f5e4e'
+    default-dark: '#8dbfa8'
   - id: warm-bg
     title: Hintergrund der Notiz
     type: variable-themed-color
@@ -131,26 +141,34 @@ body {
   --warm-h6-size: 1em;
 }
 .theme-light {
+  /* Akzent: gedecktes Tannengrün #2f5e4e, auf dem Papier 6,8 : 1 */
+  --warm-accent-h: 160;
+  --warm-accent-s: 33%;
+  --warm-accent-l: 28%;
   --warm-text: #565151;
   --warm-h-color: #000000;
-  --warm-link: #005a96;
+  --warm-link: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
   --warm-bg: #faf4eb;
   --warm-bg-side: #f3eadb;
 }
 .theme-dark {
+  /* Akzent dunkel: helles Tannengrün #8dbfa8, auf Dunkel 7,7 : 1 */
+  --warm-accent-h: 152;
+  --warm-accent-s: 28%;
+  --warm-accent-l: 65%;
   --warm-text: #a39e9d;
   --warm-h-color: #ffffff;
-  --warm-link: #8ec5f0;
+  --warm-link: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
   --warm-bg: #222222;
   --warm-bg-side: #1b1b1b;
 }
 
 /* ---------- Feste Farben je Modus ---------- */
 .theme-light {
-  /* Akzent: Schokoladenbraun, hsl(17 44% 32%) = #76412e. Mit !important, weil Obsidian den Akzent sonst direkt am body setzt. */
-  --accent-h: 17 !important;
-  --accent-s: 44% !important;
-  --accent-l: 32% !important;
+  /* Obsidians Akzent folgt dem Akzent von Warm. Mit !important, weil Obsidian die Akzentfarbe aus den Einstellungen direkt am body setzt. */
+  --accent-h: var(--warm-accent-h) !important;
+  --accent-s: var(--warm-accent-s) !important;
+  --accent-l: var(--warm-accent-l) !important;
   --text-on-accent: #ffffff;
   --warm-border: #e4dccf;
   --warm-border-strong: #d9cfc0;
@@ -162,10 +180,9 @@ body {
   --text-highlight-bg: #f7e6a8;
 }
 .theme-dark {
-  /* Akzent: helles Braun, hsl(19 47% 60%) = #c9896b, damit er auf Dunkel lesbar bleibt */
-  --accent-h: 19 !important;
-  --accent-s: 47% !important;
-  --accent-l: 60% !important;
+  --accent-h: var(--warm-accent-h) !important;
+  --accent-s: var(--warm-accent-s) !important;
+  --accent-l: var(--warm-accent-l) !important;
   --text-on-accent: #1b1b1b;
   --warm-border: #3a3a3a;
   --warm-border-strong: #474747;
@@ -271,6 +288,15 @@ body {
   --tag-background: var(--warm-accent-soft);
   --tag-background-hover: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.22);
   --blockquote-border-color: var(--interactive-accent);
+  /* Der Akzent zieht sich durch: Listenpunkte, Schreibmarke, Markdown-Zeichen der Überschriften */
+  --list-marker-color: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.8);
+  --list-marker-color-hover: var(--text-accent);
+  --list-marker-color-collapsed: var(--text-accent);
+  --caret-color: var(--text-accent);
+  --heading-formatting: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.55);
+  /* Info und Notiz sind die Standard-Callouts (Info 62-mal im Vault): in der Akzentfarbe statt Obsidian-Blau */
+  --callout-default: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --callout-info: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
   --blockquote-color: var(--warm-muted);
 }
 
@@ -605,7 +631,7 @@ body.warm-folders-bar .nn-navitem.nn-folder[data-level="1"] :is(.nn-navitem-name
 
 /* ---------- Callouts ---------- */
 /* Ruhiger als Obsidian: getönte Fläche, Linie links, runde Ecken. Obsidian gibt die Farbe als Hex-Wert an, darum color-mix.
-   Dazu Gregors eigener Typ „focus“. „merke“ gestaltet Compass (Hinweisbox in der Farbe der Notiz). */
+   Dazu Gregors eigener Typ „focus“ in der Akzentfarbe. „merke“ gestaltet Compass (Hinweisbox in der Farbe der Notiz). */
 body {
   --callout-radius: 10px;
   --callout-padding: 12px 16px 12px 18px;
@@ -619,8 +645,7 @@ body {
   border-color: color-mix(in srgb, var(--callout-color) 85%, transparent);
 }
 .theme-dark .callout:not([data-callout="merke"]) { background-color: color-mix(in srgb, var(--callout-color) 15%, transparent); }
-.callout[data-callout="focus"] { --callout-color: #76412e; --callout-icon: lucide-target; }
-.theme-dark .callout[data-callout="focus"] { --callout-color: #c9896b; }
+.callout[data-callout="focus"] { --callout-color: hsl(var(--accent-h), var(--accent-s), var(--accent-l)); --callout-icon: lucide-target; }
 
 /* ---------- Tabellen ---------- */
 /* Wie bisher (Blue Topaz „Stil 1“): Rahmen, abgesetzte Kopfzeile, Zeilen leicht im Wechsel, Text bricht in der Zelle um */
