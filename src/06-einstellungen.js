@@ -583,7 +583,7 @@ class QuoteCardSettings extends PluginSettingTab {
         // Nur das Aussehen zurücksetzen. Sprache, Ordner, Vorlage und Einrichtung bleiben, sonst zeigten Kacheln und Listen ins Leere.
         const s = this.plugin.settings;
         const keep = {};
-        for (const k of ["lang", "noteLang", "cursorGuard", "foldProperties", "quotesFolder", "mediaFolder", "quoteTemplate", "shareFolder", "shareSignature", "setupDone", "setupTemplater"]) keep[k] = s[k];
+        for (const k of ["lang", "noteLang", "cursorGuard", "foldProperties", "homeOpen", "homeNote", "homeView", "homeTabs", "homeWhenEmpty", "quotesFolder", "mediaFolder", "quoteTemplate", "shareFolder", "shareSignature", "setupDone", "setupTemplater"]) keep[k] = s[k];
         this.plugin.settings = { ...DEFAULTS, ...keep, categoryThemes: {}, notes: s.notes };
         await this.plugin.saveSettings();
         this.display();
@@ -724,6 +724,7 @@ class QuoteCardSettings extends PluginSettingTab {
       }));
 
     // Neue Notizen: Vorlage nach den Ordnerregeln von Templater, ohne Ordner nachfragen
+    homeSettings(this, containerEl);
     new Setting(containerEl).setName(T.newNotes).setHeading();
     toggle(T.newNotesOn, T.newNotesOnDesc, "newNoteTemplates");
     const fresh = new NewNoteTemplates(this.plugin);

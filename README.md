@@ -10,6 +10,7 @@ Quote cards, a quote of the day, coloured note headers, a home dashboard, image 
 - **Note header and footer.** A coloured header shows area, status, title, summary, date and sources. You can edit the title and summary right in the header. Each folder or template can have its own colour, from 14 themes. When you change the default theme, you tick which folders and templates take the new one.
 - **Colour per folder.** Keep one design and give every top-level folder its own colour, for headers and footers. Quote cards follow the theme in the Quotes tab, or the one set for their category. The colour follows when you rename the folder. Themes can use the same colours for the folders in the sidebar; the Warm theme does, in the file explorer and in Notebook Navigator. You can also pick an own colour for each folder; Compass suggests the matching dark one and keeps the text readable.
 - **Icons for folders and files.** An emoji or one of Obsidian's icons in front of the name in the file list, optionally in colour (kept readable in light and dark mode). Right-click a folder or file → “Choose icon”. If you used Iconize, Compass can take over its icons in one step.
+- **Home page on startup.** Opens your home page when Obsidian starts, on every device, in reading view or editing, keeping or closing the tabs from last time. Optionally also when you close the last tab. A house icon in the sidebar and the command “Open home page” bring you back. No Homepage plugin needed.
 - **Templates for new notes.** A new note in a folder gets the folder's template; subfolders without their own rule use the parent's. The rules are Templater's folder templates. For a note outside any folder, Compass asks which template to use, or leaves it empty or uses a fixed one, as you choose. Compass only fills empty notes you just created on this device, so you don't need Templater's "Trigger Templater on new file creation", which runs commands in every new file, web clips included.
 - **Folded properties.** Optionally, notes open with their properties folded.
 - **Cards, not code.** When a note opens with the cursor inside a Compass block, Live Preview would show its code. Compass moves the cursor to the line below, only right after opening. You can turn this off in the settings.
@@ -75,7 +76,7 @@ Property names are a separate setting, so lists and filters keep matching your n
 
 ## Recommended plugins
 
-The setup suggests Templater, Homepage, Notebook Navigator, Paste image rename and Remember cursor position, and explains how each works with Compass. It only opens their official pages in Obsidian. Installing them is up to you.
+The setup suggests Templater, Notebook Navigator, Paste image rename and Remember cursor position, and explains how each works with Compass. It only opens their official pages in Obsidian. Installing them is up to you.
 
 With Templater, the setup adds folder templates only for folders that have none. Existing rules stay as they are, and a setup based on file-name rules keeps its mode. Compass inserts the folder templates into new notes itself.
 

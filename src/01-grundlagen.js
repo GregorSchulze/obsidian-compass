@@ -55,6 +55,12 @@ const DEFAULTS = {
   cursorGuard: true,
   // Eigenschaften beim Öffnen einer Notiz einklappen
   foldProperties: false,
+  // Startseite beim Start öffnen (wie das Plugin Homepage), siehe 07-startseite-oeffnen.js
+  homeOpen: false,
+  homeNote: "",
+  homeView: "preview",
+  homeTabs: "keep",
+  homeWhenEmpty: false,
   setupDone: false,
   setupTemplater: null,
 };

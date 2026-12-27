@@ -173,6 +173,8 @@ module.exports = class QuoteCardPlugin extends Plugin {
       }
       if (moved) void this.saveSettings();
     }));
+    // Startseite beim Start öffnen, Befehl und Symbol (wie Homepage)
+    new HomePage(this).load();
     // Symbole vor Ordnern und Dateien (wie Iconize)
     this.icons = new FolderIcons(this);
     this.icons.load();

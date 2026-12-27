@@ -160,6 +160,8 @@ test("Ausführen: legt Fehlendes an, überschreibt nie, Zitate mit vorhandenem N
   assert.equal(plugin.settings.notes.templateThemes.Journal, "rose", "eigene Zuordnung bleibt");
   assert.equal(plugin.settings.mediaFolder, "50 Media");
   assert.ok(plugin.settings.setupDone);
+  assert.equal(plugin.settings.homeOpen, true, "Startseite öffnet sich beim Start");
+  assert.equal(plugin.settings.homeNote, "Home.md");
   // Zweiter Durchlauf legt nichts mehr an
   const again = await lib.runSetup(app, plugin, plan);
   assert.equal(again.created.length, 0);

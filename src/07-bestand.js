@@ -220,6 +220,9 @@ async function runAdd(app, plugin, plan) {
   // Farben nur für die neu angelegten Vorlagen; eigene Vorlagen gleichen Namens behalten ihre Zuordnung
   const kept = new Set(plan.keep);
   for (const t of plan.templates) if (!kept.has(`${plan.templatesFolder}/${t} Template.md`) && !n.templateThemes[t] && SETUP_TEMPLATE_THEMES[t]) n.templateThemes[t] = SETUP_TEMPLATE_THEMES[t];
+  // Neu angelegte Startseite öffnet sich beim Start; eine eigene Startseite (z. B. über Homepage) bleibt unberührt
+  const home = plan.files.find((f) => f.kind === "home" && result.created.includes(f.path));
+  if (home && !s.homeOpen) { s.homeOpen = true; s.homeNote = home.path; }
   s.setupDone = true;
   await plugin.saveSettings();
   if (plan.enableBases) {
@@ -270,7 +273,7 @@ const ADD_TEXT = {
     greeting: "Begrüßung", namePh: "Vorname (optional)", tiles: "Kacheln", where: "Wo?",
     homeNewExisting: "Neue Notiz „Compass Home“ anlegen", homeNewExistingP: (n) => `Deine Startseite „${n}“ bleibt, wie sie ist.`,
     homeCopyExisting: (n) => `Block kopieren und selbst in „${n}“ einfügen`, homeCopyExistingP: "Compass ändert keine vorhandene Notiz.",
-    homeNew: "Neue Notiz „Home“ anlegen", homeNewP: "Mit dem Plugin „Homepage“ öffnet sie sich beim Start.",
+    homeNew: "Neue Notiz „Home“ anlegen", homeNewP: "Compass öffnet sie beim Start von Obsidian.",
     homeCopy: "Nur den Block kopieren", homeCopyP: "Zum Einfügen in eine eigene Notiz.", noTiles: "Keine Kacheln gewählt.",
     hello: "Hallo", sampleQuote: "„Was würdest du tun, wenn du wüsstest, dass du nicht scheitern kannst?“",
     what2: "Das passiert", adds: "Kommt dazu", stays: "Bleibt, wie es ist",
@@ -320,7 +323,7 @@ const ADD_TEXT = {
     greeting: "Greeting", namePh: "First name (optional)", tiles: "Tiles", where: "Where?",
     homeNewExisting: "Create a new note “Compass Home”", homeNewExistingP: (n) => `Your home page “${n}” stays as it is.`,
     homeCopyExisting: (n) => `Copy the block and paste it into “${n}” yourself`, homeCopyExistingP: "Compass doesn’t change any existing note.",
-    homeNew: "Create a new note “Home”", homeNewP: "With the Homepage plugin it opens on startup.",
+    homeNew: "Create a new note “Home”", homeNewP: "Compass opens it when Obsidian starts.",
     homeCopy: "Only copy the block", homeCopyP: "To paste into a note of your own.", noTiles: "No tiles selected.",
     hello: "Hello", sampleQuote: "“What would you do if you knew you could not fail?”",
     what2: "What happens", adds: "Added", stays: "Stays as it is",

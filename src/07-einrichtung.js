@@ -26,14 +26,11 @@ const SETUP_ROOT_INFO = {
 };
 
 // Empfohlene Plugins. Installiert wird über Obsidians offizielle Plugin-Seite, nie im Hintergrund.
-// Iconize fehlt bewusst: Symbole für Ordner und Dateien setzt Compass selbst (07-ordnersymbole.js).
+// Iconize und Homepage fehlen bewusst: Symbole setzt Compass selbst (07-ordnersymbole.js), die Startseite öffnet es selbst (07-startseite-oeffnen.js).
 const SETUP_PLUGINS = [
   { id: "templater-obsidian", name: "Templater", dl: "6,2 Mio.", core: true,
     why: ["Jede neue Notiz bekommt automatisch die Vorlage ihres Ordners.", "Every new note automatically gets the template of its folder."],
     with: ["Füllt Kopf, Footer und Eigenschaften. Davon leben die Listen und die Startseite.", "Fills in header, footer and properties, which feed the lists and the home page."] },
-  { id: "homepage", name: "Homepage", dl: "1,4 Mio.", core: true,
-    why: ["Öffnet beim Start immer deine Startseite.", "Always opens your home page on startup."],
-    with: ["Die Startseite zeigt Bereiche, Inbox und das Zitat des Tages.", "The home page shows your areas, your inbox and the quote of the day."] },
   { id: "obsidian-style-settings", name: "Style Settings", dl: "2,8 Mio.",
     why: ["Schrift und Farben einstellen, ohne Code.", "Adjust fonts and colours without code."],
     with: ["Optional: wirkt nur mit Themes, die Regler anbieten, etwa Minimal oder Blue Topaz.", "Optional: only works with themes that offer options, such as Minimal or Blue Topaz."] },
@@ -274,6 +271,8 @@ async function runSetup(app, plugin, plan) {
   n.templateFolder = SETUP_SYSTEM.templates;
   n.defaultTheme = plan.theme;
   n.templateThemes = Object.assign({}, SETUP_TEMPLATE_THEMES, n.templateThemes || {});
+  // Die neue Startseite öffnet sich beim Start (eine schon vorhandene „Home“ bleibt, wie sie ist, wird aber genauso geöffnet)
+  if (vault.getAbstractFileByPath("Home.md")) { s.homeOpen = true; s.homeNote = "Home.md"; }
   s.setupDone = true;
   s.setupTemplater = plan.folderTemplates;
   await plugin.saveSettings();
