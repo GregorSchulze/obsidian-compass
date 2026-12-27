@@ -11,7 +11,7 @@ const css = readFileSync(join(root, "styles.css"), "utf8");
 class Base { constructor() {} }
 const obsidian = { Plugin: Base, MarkdownRenderChild: Base, PluginSettingTab: Base, Setting: Base, Modal: Base,
   MarkdownView: Base, Notice: Base, Platform: { isMobile: false }, setIcon() {} };
-const lib = new Function("module", "require", src + "\nreturn { alignOf, layoutOf, ruleOf, isBold, cardClass, cardLook, quoteParas, quoteRuns, quotePlain, metaAlpha, contrast, cleanQuote, DEFAULTS, SHARE_TEXT, PROP_EN, THEMES, NOTE_DEFAULTS };")({ exports: {} }, () => obsidian);
+const lib = new Function("module", "require", src + "\nreturn { alignOf, layoutOf, ruleOf, isBold, cardClass, cardLook, quoteParas, quoteRuns, quotePlain, metaAlpha, contrast, cleanQuote, quoteFit, quoteCols, fitQuote, DEFAULTS, SHARE_TEXT, PROP_EN, THEMES, NOTE_DEFAULTS };")({ exports: {} }, () => obsidian);
 
 test("Ausrichtung: bekannte Wörter auf Deutsch und Englisch, sonst leer", () => {
   for (const [v, want] of [["left", "left"], ["Rechts", "right"], ["right", "right"], ["center", "center"], ["centre", "center"], ["mittig", "center"],
@@ -77,6 +77,45 @@ test("Absätze: eine Leerzeile trennt, ein Zeilenumbruch bleibt im Absatz", () =
   assert.deepEqual(lib.quoteParas("A\n  \n\n B"), ["A", "B"], "Leerzeilen mit Leerzeichen und mehrere Leerzeilen zählen als ein Absatz");
   assert.deepEqual(lib.quoteParas(lib.cleanQuote("A  b\n\n\n\nC\nd ")), ["A b", "C\nd"]);
   assert.deepEqual(lib.quoteParas(null), [""]);
+});
+
+test("Lange Zitate: Schrift kleiner, kurze bleiben in voller Größe", () => {
+  assert.equal(lib.quoteFit("Kurz und klar."), 1);
+  assert.equal(lib.quoteFit(""), 1);
+  assert.equal(lib.quoteFit(null), 1);
+  assert.equal(lib.quoteFit("a".repeat(160)), 1, "bis 160 Zeichen volle Größe");
+  assert.equal(lib.quoteFit("Eins\nZwei\nDrei\nVier\nFünf\nSechs"), 1, "bis 6 Zeilen volle Größe");
+  assert.equal(lib.quoteFit(Array(10).fill("Zeile").join("\n")), 0.82, "10 Zeilen");
+  assert.equal(lib.quoteFit("A\nB\nC\n\nD\nE\nF"), 0.97, "Leerzeilen zählen halb");
+  assert.equal(lib.quoteFit("a ".repeat(140).trim()), 0.8, "280 Zeichen");
+  assert.equal(lib.quoteFit("Wort ".repeat(400)), 0.68, "nie kleiner als 68 %");
+  assert.equal(lib.quoteFit("*Wort* ".repeat(30)), lib.quoteFit("Wort ".repeat(30)), "Sternchen zählen nicht");
+  assert.ok(lib.quoteFit("a ".repeat(200)) < lib.quoteFit("a ".repeat(100)), "länger heißt kleiner");
+  // Gedichte: längste Zeile zählt, Fließtext nicht
+  assert.equal(lib.quoteCols("Eins\nzwei drei\nvier"), 9);
+  assert.equal(lib.quoteCols("Eins\n\n*zwei* drei\n\nvier"), 9, "Leerzeilen und Sternchen zählen nicht");
+  assert.equal(lib.quoteCols("Eine Zeile\nZwei Zeilen"), 0, "unter drei Zeilen kein Gedicht");
+  assert.equal(lib.quoteCols("a\nb\n" + "x".repeat(61)), 0, "Zeilen über 60 Zeichen: Fließtext");
+  assert.equal(lib.quoteCols(null), 0);
+  // Faktor und Zeilenlänge landen am Zitattext, Klassen an der Karte
+  let set = null; const cls = {};
+  const card = { toggleClass: (c, on) => { cls[c] = on; } };
+  const box = { setCssProps: (v) => { set = v; }, closest: (s) => (s === ".quote-card" ? card : null) };
+  lib.fitQuote({ closest: () => box }, "Kurz");
+  assert.deepEqual(set, { "--qc-quote-fit": "1", "--qc-quote-cols": "1" });
+  assert.deepEqual(cls, { "is-long": false, "is-verse": false });
+  lib.fitQuote({ closest: () => box }, Array(10).fill("Eine Zeile").join("\n"));
+  assert.deepEqual(set, { "--qc-quote-fit": "0.82", "--qc-quote-cols": "10" });
+  assert.deepEqual(cls, { "is-long": true, "is-verse": true });
+  assert.doesNotThrow(() => lib.fitQuote(null, "x"));
+  // Beide Größenregeln rechnen den Faktor ein; Gedichte bleiben zwischen Fließtext und normaler Größe
+  assert.match(css, /--qc-quote-max: calc\(var\(--qc-quote-size, 1\.8em\) \* var\(--qc-quote-fit, 1\)\);\n  font-size: var\(--qc-quote-max\);/);
+  assert.match(css, /--qc-quote-max: calc\(var\(--qc-quote-size, 1\.8em\) \* 0\.9 \* var\(--qc-quote-fit, 1\)\);/);
+  assert.doesNotMatch(css, /font-size: var\(--qc-quote-size, 1\.8em\);/, "keine feste Größe mehr ohne Faktor");
+  assert.match(css, /\.quote-card\.is-verse \{\n  container-type: inline-size;/);
+  assert.match(css, /font-size: clamp\(min\(1em, var\(--qc-quote-max\)\), calc\(100cqi \/ \(var\(--qc-quote-cols, 1\) \* 0\.5\)\), var\(--qc-quote-max\)\);/);
+  // Die Gedicht-Regel steht nach den Design-Regeln, damit sie bei gleicher Gewichtung gewinnt
+  assert.ok(css.lastIndexOf(".quote-card.is-verse .quote-card-text") > css.indexOf(".quote-card.is-layout-pairing .quote-card-text"));
 });
 
 test("Teilen-Dialog: Texte für Ausrichtung und Schrift in beiden Sprachen", () => {

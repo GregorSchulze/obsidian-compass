@@ -151,6 +151,37 @@ function fillQuote(el, quote) {
     }
   }
 }
+// Lange Zitate passen in die Karte: bis etwa 160 Zeichen und 6 Zeilen volle Größe, darüber sanft kleinere Schrift
+// (höchstens bis 68 %, so bleibt sie größer als der Fließtext), die Karte wächst in der Höhe mit.
+// Leerzeilen zwischen Absätzen zählen als halbe Zeile.
+function quoteFit(text) {
+  const raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n").trim();
+  if (!raw) return 1;
+  const chars = quotePlain(raw).replace(/\s+/g, " ").length;
+  const lines = raw.split("\n").reduce((n, l) => n + (l.trim() ? 1 : 0.5), 0);
+  const load = Math.max(1, chars / 160, lines / 6);
+  return Math.round(Math.max(0.68, Math.pow(load, -0.4)) * 100) / 100;
+}
+// Gedicht: mindestens drei Zeilen, keine länger als 60 Zeichen. Dann zählt die längste Zeile, damit Verse auch auf
+// dem iPhone nicht mitten in der Zeile umbrechen. Sonst 0 (Fließtext bricht ohnehin um).
+function quoteCols(text) {
+  const lines = String(text == null ? "" : text).split(/\r?\n/).map((l) => quotePlain(l).trim()).filter(Boolean);
+  if (lines.length < 3) return 0;
+  const longest = Math.max(...lines.map((l) => l.length));
+  return longest <= 60 ? longest : 0;
+}
+// Faktor und längste Zeile an den Zitattext hängen, Klassen an die Karte; styles.css rechnet daraus die Schriftgröße
+function fitQuote(el, text) {
+  const box = (el && typeof el.closest === "function" && el.closest(".quote-card-text")) || el;
+  if (!box) return;
+  const fit = quoteFit(text), cols = quoteCols(text);
+  if (typeof box.setCssProps === "function") box.setCssProps({ "--qc-quote-fit": String(fit), "--qc-quote-cols": String(cols || 1) });
+  const card = typeof box.closest === "function" ? box.closest(".quote-card") : null;
+  if (card && typeof card.toggleClass === "function") {
+    card.toggleClass("is-long", fit < 1);
+    card.toggleClass("is-verse", cols > 0);
+  }
+}
 
 const safeLink = (v) => {
   const s = plain(v);
@@ -784,6 +815,7 @@ function buildCard(el, data, theme) {
   const q = card.createEl("p", { cls: "quote-card-text" });
   q.createSpan({ cls: "quote-card-mark", text: "“", attr: { "aria-hidden": "true" } });
   fillQuote(q.createSpan({ cls: "quote-card-quote" }), quote);
+  fitQuote(q, quote);
   card.createDiv({ cls: "quote-card-rule is-below", attr: { "aria-hidden": "true" } });
   if (translation) card.createEl("p", { cls: "quote-card-translation", text: translation, attr: { lang: uiLang() } });
 }

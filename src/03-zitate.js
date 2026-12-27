@@ -145,7 +145,9 @@ function rawOffset(el, node, offset) {
 function makeQuoteEditable(app, el, file, fm, quote) {
   const original = cleanQuote(quote);
   const T = quoteText();
-  fillQuote(el, original);
+  // Text zeigen und die Schriftgröße an seine Länge anpassen
+  const show = (text) => { fillQuote(el, text); fitQuote(el, text); };
+  show(original);
   el.setAttr("contenteditable", "plaintext-only");
   el.setAttr("spellcheck", "false");
   el.setAttr("title", T.editTitle);
@@ -167,6 +169,8 @@ function makeQuoteEditable(app, el, file, fm, quote) {
     sel.removeAllRanges();
     sel.addRange(r);
   };
+  // Schon beim Tippen: längerer Text, kleinere Schrift
+  el.addEventListener("input", () => { if (editing) fitQuote(el, el.innerText); });
   el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); el.blur(); }
     if (e.key === "Escape") cancel();
@@ -186,11 +190,11 @@ function makeQuoteEditable(app, el, file, fm, quote) {
     app.keymap.popScope(scope);
     const was = editing;
     editing = false;
-    if (cancelled || !was) { cancelled = false; fillQuote(el, original); return; }
+    if (cancelled || !was) { cancelled = false; show(original); return; }
     // innerText statt textContent: Safari auf dem iPhone legt Zeilenumbrüche teils als <br> oder <div> an
     const value = cleanQuote(el.innerText);
-    if (!value || value === original) { fillQuote(el, original); return; }
-    fillQuote(el, value);
+    if (!value || value === original) { show(original); return; }
+    show(value);
     try {
       if (plain(fm.quote)) {
         await app.fileManager.processFrontMatter(file, (data) => { data.quote = value; });
@@ -202,14 +206,14 @@ function makeQuoteEditable(app, el, file, fm, quote) {
       if (!name || app.vault.getAbstractFileByPath(target) ||
           app.vault.getMarkdownFiles().some((f) => f !== file && f.basename.toLowerCase() === name.toLowerCase())) {
         new Notice(name ? T.nameExists : T.empty);
-        fillQuote(el, original);
+        show(original);
         return;
       }
       if (name !== value) await app.fileManager.processFrontMatter(file, (data) => { data.quote = value; });
       await app.fileManager.renameFile(file, target);
     } catch (err) {
       new Notice(T.editFailed);
-      fillQuote(el, original);
+      show(original);
     }
   });
 }
