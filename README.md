@@ -64,6 +64,8 @@ tile: Projects | 30 Projects | [[Project List.base|Projects]]
 ```
 ````
 
+`hide: Archive; Projects/Articles` in the home-dashboard block leaves those folders out of the recently edited notes.
+
 Image layout lives in the link: `![[garden.png|right|300]]`. The keywords are `left`, `center`, `right` and `row`.
 
 Notes written with earlier German keywords (`ordner`, `heute`, `kachel`, `rechts` …) keep working.

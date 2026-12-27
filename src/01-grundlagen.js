@@ -752,7 +752,7 @@ const fmKey = (fm, key) => {
 
 // Schlüsselwörter in Codeblöcken sind englisch. Die deutschen aus älteren Notizen gelten weiter.
 const KEYWORDS_DE = { ordner: "folder", sekunden: "seconds", heute: "today", zitat: "quote", zitate: "quotes", kachel: "tile",
-  tageszitat: "dailyquote", erfassen: "capture", medien: "media", leseplan: "readingplan", vorlage: "template", alle: "all", farbe: "color" };
+  tageszitat: "dailyquote", erfassen: "capture", medien: "media", leseplan: "readingplan", vorlage: "template", alle: "all", farbe: "color", ausblenden: "hide" };
 const keyword = (k) => {
   const l = String(k || "").trim().toLowerCase().replace(/[-_\s]/g, "");
   return KEYWORDS_DE[l] || l;

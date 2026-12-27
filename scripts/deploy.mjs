@@ -1,14 +1,15 @@
 // Baut das Plugin und kopiert main.js, styles.css und manifest.json in den Vault.
-// Zielordner über OBSIDIAN_PLUGIN_DIR änderbar. Vorher Obsidian am Mac beenden oder das Plugin danach neu laden.
-import { copyFileSync, existsSync, readdirSync } from "node:fs";
+// Zielordner: OBSIDIAN_PLUGIN_DIR oder die erste Zeile der Datei .deploy-target (lokal, nicht im Repo),
+// z. B. /Pfad/zum/Vault/.obsidian/plugins/quote-card. Vorher Obsidian am Mac beenden oder das Plugin danach neu laden.
+import { copyFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { homedir } from "node:os";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const target = process.env.OBSIDIAN_PLUGIN_DIR ||
-  join(homedir(), "Library/Mobile Documents/iCloud~md~obsidian/Documents/Main Vault/.obsidian/plugins/quote-card");
+const local = join(root, ".deploy-target");
+const target = (process.env.OBSIDIAN_PLUGIN_DIR || (existsSync(local) ? readFileSync(local, "utf8").split("\n")[0] : "")).trim();
+if (!target) { console.error("Kein Zielordner: OBSIDIAN_PLUGIN_DIR setzen oder den Pfad in .deploy-target schreiben."); process.exit(1); }
 if (!existsSync(target)) { console.error("Zielordner fehlt: " + target); process.exit(1); }
 execFileSync(process.execPath, [join(root, "scripts", "build.mjs")], { stdio: "inherit" });
 // Alle Tests im Ordner test, damit neue nicht vergessen werden

@@ -19,6 +19,14 @@ const tileToken = (s) => ({ "@medien": "@media", "@zitate": "@quotes", "@texte":
 const MEDIA_SUBS = { reading: ["Bücher", "Artikel", "Books", "Articles"], watching: ["Filme & Serien", "Movies & Series", "Movies", "Films", "Filme", "Series", "Serien"],
   listening: ["Podcasts & Hörbücher", "Podcasts & Audiobooks", "Podcasts", "Audiobooks", "Hörbücher"], pro: ["Fachlektüre"] };
 
+// „hide: A; B/C“ → ["A", "B/C"]: ohne Steuerzeichen und Schrägstriche am Rand, höchstens 20 Einträge
+function hideList(v) {
+  return String(v == null ? "" : v).split(";").map((x) => noControl(x).trim().replace(/^\/+|\/+$/g, "").trim())
+    .filter((x) => x && x.length <= 512).slice(0, 20);
+}
+// Liegt die Datei in einem dieser Ordner? Ganzer Pfad ab dem Vault oder ein Ordner irgendwo darin
+const hiddenPath = (path, hide) => (hide || []).some((h) => path.startsWith(h + "/") || path.includes("/" + h + "/"));
+
 class HomeDashboard extends MarkdownRenderChild {
   constructor(el, app, source, sourcePath) {
     super(el);
@@ -31,6 +39,8 @@ class HomeDashboard extends MarkdownRenderChild {
       media: (PLUGIN && PLUGIN.settings.mediaFolder) || DEFAULTS.mediaFolder, readingplan: de ? "Leseplan" : "Reading Plan",
       template: (PLUGIN && PLUGIN.settings.quoteTemplate) || DEFAULTS.quoteTemplate, all: "",
     }, opt);
+    // Ordner, die in „Zuletzt bearbeitet“ fehlen sollen: „hide: Ordner; Unterordner/Artikel“
+    this.hide = hideList(this.opt.hide);
     // Nur an den ersten beiden „|“ trennen, Links wie [[Notiz|Text]] enthalten selbst eins
     this.tiles = (list.tile || []).map((v) => v.match(/^([^|]+)\|([^|]+)(?:\|(.*))?$/)).filter(Boolean)
       .map((p) => ({ title: p[1].trim(), folder: p[2].trim().replace(/\/+$/, ""), links: tileToken((p[3] || "").trim()) }));
@@ -204,7 +214,7 @@ class HomeDashboard extends MarkdownRenderChild {
     sec.createDiv({ cls: "home-dash-sechead" }).createEl("p", { cls: "home-dash-label", text: dashText().recent });
     const ul = sec.createEl("ul", { cls: "home-dash-recent" });
     const recent = this.app.vault.getMarkdownFiles()
-      .filter((f) => f.path !== this.sourcePath && !f.path.startsWith("99 System/") && !f.path.includes("/Jairus Joer/Artikel/"))
+      .filter((f) => f.path !== this.sourcePath && !f.path.startsWith("99 System/") && !hiddenPath(f.path, this.hide))
       .sort((a, b) => b.stat.mtime - a.stat.mtime)
       .slice(0, 6);
     for (const f of recent) {

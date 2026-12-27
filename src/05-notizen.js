@@ -482,6 +482,7 @@ const HOWTO = {
       tips: [
         "Eine Zeile „tile: Titel | Ordner | Links“ pro Kachel. Statt Links gehen @media, @write und @quotes.",
         "Benennst du eine verlinkte Notiz um, im Block den Namen nachtragen.",
+        "„hide: Archiv; Projekte/Artikel“ blendet Ordner in „Zuletzt bearbeitet“ aus.",
       ],
     },
     {
@@ -611,6 +612,7 @@ const HOWTO = {
       tips: [
         "One line “tile: Title | Folder | Links” per tile. Instead of links, @media, @write and @quotes work.",
         "If you rename a linked note, update its name in the block.",
+        "“hide: Archive; Projects/Articles” leaves folders out of “Recently edited”.",
       ],
     },
     {

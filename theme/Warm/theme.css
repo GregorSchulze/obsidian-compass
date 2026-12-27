@@ -2,7 +2,7 @@
   Warm – ruhiges, warmes Theme.
 
   Aufgabe des Themes: Schrift und Farben überall in Obsidian, dazu Ordnerfarben in der Seitenleiste,
-  Callouts, Tabellen, Gliederung und Druck (übernommen aus Blue Topaz, so wie Gregor es eingestellt hatte).
+  Callouts, Tabellen, Gliederung und Druck (Werte angelehnt an Blue Topaz).
   Nicht Aufgabe des Themes: die Bausteine des Plugins Quotes & Notes (Karten, Kopf, Footer, Teilen).
   Schriften kommen aus dem CSS-Snippet „schriften“.
 
@@ -614,7 +614,7 @@ body.warm-folders-bar .nn-navitem.nn-folder[data-level="1"] :is(.nn-navitem-name
 
 /* ---------- Callouts ---------- */
 /* Ruhiger als Obsidian: getönte Fläche, Linie links, runde Ecken. Obsidian gibt die Farbe als Hex-Wert an, darum color-mix.
-   Dazu Gregors eigener Typ „focus“. „merke“ gestaltet Compass (Hinweisbox in der Farbe der Notiz). */
+   Dazu ein eigener Typ „focus“. „merke“ gestaltet Compass (Hinweisbox in der Farbe der Notiz). */
 body {
   --callout-radius: 10px;
   --callout-padding: 12px 16px 12px 18px;

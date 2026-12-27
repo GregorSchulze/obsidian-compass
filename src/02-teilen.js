@@ -159,7 +159,7 @@ function shareStyle(data, theme, mode) {
   const md = probe.createDiv({ cls: "markdown-preview-view markdown-rendered" });
   const pStyle = window.getComputedStyle(md.createEl("p", { text: "x" }));
   const pSize = parseFloat(pStyle.fontSize) || 16;
-  // Fließtext in der Schrift der Notizen (bei dir serifenlos), mit Ersatzschriften, falls Canvas sie nicht kennt
+  // Fließtext in der Schrift der Notizen, mit Ersatzschriften, falls Canvas sie nicht kennt
   style.bodyFont = (pStyle.fontFamily ? pStyle.fontFamily + ", " : "") + "system-ui, sans-serif";
   style.bodyWeight = pStyle.fontWeight || "400";
   for (let i = 1; i <= 6; i++) {
