@@ -1,7 +1,8 @@
 /*
   Warm – ruhiges, warmes Theme.
 
-  Aufgabe des Themes: Schrift und Farben überall in Obsidian.
+  Aufgabe des Themes: Schrift und Farben überall in Obsidian, dazu Ordnerfarben in der Seitenleiste,
+  Callouts, Tabellen, Gliederung und Druck (übernommen aus Blue Topaz, so wie Gregor es eingestellt hatte).
   Nicht Aufgabe des Themes: die Bausteine des Plugins Quotes & Notes (Karten, Kopf, Footer, Teilen).
   Schriften kommen aus dem CSS-Snippet „schriften“.
 
@@ -57,6 +58,23 @@ settings:
     type: variable-number
     default: 1
     format: em
+  - id: warm-folders-heading
+    title: Ordner
+    type: heading
+    level: 1
+  - id: warm-folders
+    title: Ordnerfarben in der Seitenleiste
+    description: Jeder oberste Ordner bekommt eine Farbe, im Dateiexplorer und in Notebook Navigator. Sind in Compass Farben pro Ordner vergeben, gelten diese; sonst nach dem ersten Zeichen des Ordnernamens.
+    type: class-select
+    allowEmpty: false
+    default: warm-folders-tint
+    options:
+      - label: Fläche
+        value: warm-folders-tint
+      - label: Balken
+        value: warm-folders-bar
+      - label: Aus
+        value: warm-folders-off
   - id: warm-colors
     title: Farben
     type: heading
@@ -283,7 +301,7 @@ body {
   --h6-weight: 600;
   --inline-title-weight: 700;
 
-  --h1-line-height: 1.25;
+  --h1-line-height: 1.5;
   --h2-line-height: 1.25;
   --h3-line-height: 1.25;
   --h4-line-height: 1.3;
@@ -295,4 +313,255 @@ body {
   --tag-radius: 999px;
   --tag-padding-x: 0.65em;
   --tag-padding-y: 0.15em;
+}
+
+/* ---------- Ordnerfarben ---------- */
+/* Jeder oberste Ordner bekommt eine Farbe, seine Unterordner dieselbe. Quelle: Compass („Farbe pro Ordner“, als
+   --compass-fold-<erstes Zeichen>-…), sonst die Farbe zum ersten Zeichen des Namens (wie „0-9/A-Z“ in Blue Topaz,
+   aber mit den ruhigen Compass-Farben). Hell: die helle Farbe als Fläche, dunkel: die dunkle, wie bei den Notizköpfen.
+   Die Schrift darauf (ink) hat immer mindestens 4,5 : 1 Kontrast. Linien nehmen einen Mittelton aus beiden. */
+/* Ordner mit gleichem Anfangszeichen teilen sich die Farbe. Erzeugt für 0–9 und a–z. */
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="0" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="0" i]) {
+  --warm-fold-light: var(--compass-fold-0-light, #f1cba6); --warm-fold-dark: var(--compass-fold-0-dark, #573823);
+  --warm-fold-ink-light: var(--compass-fold-0-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-0-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="1" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="1" i]) {
+  --warm-fold-light: var(--compass-fold-1-light, #e8d7a6); --warm-fold-dark: var(--compass-fold-1-dark, #4a3f22);
+  --warm-fold-ink-light: var(--compass-fold-1-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-1-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="2" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="2" i]) {
+  --warm-fold-light: var(--compass-fold-2-light, #c6d3bd); --warm-fold-dark: var(--compass-fold-2-dark, #34433a);
+  --warm-fold-ink-light: var(--compass-fold-2-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-2-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="3" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="3" i]) {
+  --warm-fold-light: var(--compass-fold-3-light, #a9d4d6); --warm-fold-dark: var(--compass-fold-3-dark, #16464a);
+  --warm-fold-ink-light: var(--compass-fold-3-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-3-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="4" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="4" i]) {
+  --warm-fold-light: var(--compass-fold-4-light, #9ab4e0); --warm-fold-dark: var(--compass-fold-4-dark, #2c3e5c);
+  --warm-fold-ink-light: var(--compass-fold-4-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-4-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="5" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="5" i]) {
+  --warm-fold-light: var(--compass-fold-5-light, #babfe9); --warm-fold-dark: var(--compass-fold-5-dark, #343a68);
+  --warm-fold-ink-light: var(--compass-fold-5-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-5-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="6" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="6" i]) {
+  --warm-fold-light: var(--compass-fold-6-light, #d4cde6); --warm-fold-dark: var(--compass-fold-6-dark, #3b3550);
+  --warm-fold-ink-light: var(--compass-fold-6-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-6-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="7" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="7" i]) {
+  --warm-fold-light: var(--compass-fold-7-light, #e8cfc8); --warm-fold-dark: var(--compass-fold-7-dark, #4d3632);
+  --warm-fold-ink-light: var(--compass-fold-7-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-7-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="8" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="8" i]) {
+  --warm-fold-light: var(--compass-fold-8-light, #e3d9c6); --warm-fold-dark: var(--compass-fold-8-dark, #4a4232);
+  --warm-fold-ink-light: var(--compass-fold-8-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-8-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="9" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="9" i]) {
+  --warm-fold-light: var(--compass-fold-9-light, #c5cdd7); --warm-fold-dark: var(--compass-fold-9-dark, #353f4b);
+  --warm-fold-ink-light: var(--compass-fold-9-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-9-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="a" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="a" i]) {
+  --warm-fold-light: var(--compass-fold-a-light, #e8cfc8); --warm-fold-dark: var(--compass-fold-a-dark, #4d3632);
+  --warm-fold-ink-light: var(--compass-fold-a-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-a-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="b" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="b" i]) {
+  --warm-fold-light: var(--compass-fold-b-light, #f1cba6); --warm-fold-dark: var(--compass-fold-b-dark, #573823);
+  --warm-fold-ink-light: var(--compass-fold-b-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-b-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="c" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="c" i]) {
+  --warm-fold-light: var(--compass-fold-c-light, #e8d7a6); --warm-fold-dark: var(--compass-fold-c-dark, #4a3f22);
+  --warm-fold-ink-light: var(--compass-fold-c-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-c-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="d" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="d" i]) {
+  --warm-fold-light: var(--compass-fold-d-light, #c6d3bd); --warm-fold-dark: var(--compass-fold-d-dark, #34433a);
+  --warm-fold-ink-light: var(--compass-fold-d-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-d-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="e" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="e" i]) {
+  --warm-fold-light: var(--compass-fold-e-light, #c3ddd3); --warm-fold-dark: var(--compass-fold-e-dark, #25423b);
+  --warm-fold-ink-light: var(--compass-fold-e-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-e-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="f" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="f" i]) {
+  --warm-fold-light: var(--compass-fold-f-light, #a9d4d6); --warm-fold-dark: var(--compass-fold-f-dark, #16464a);
+  --warm-fold-ink-light: var(--compass-fold-f-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-f-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="g" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="g" i]) {
+  --warm-fold-light: var(--compass-fold-g-light, #9ab4e0); --warm-fold-dark: var(--compass-fold-g-dark, #2c3e5c);
+  --warm-fold-ink-light: var(--compass-fold-g-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-g-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="h" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="h" i]) {
+  --warm-fold-light: var(--compass-fold-h-light, #babfe9); --warm-fold-dark: var(--compass-fold-h-dark, #343a68);
+  --warm-fold-ink-light: var(--compass-fold-h-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-h-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="i" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="i" i]) {
+  --warm-fold-light: var(--compass-fold-i-light, #d4cde6); --warm-fold-dark: var(--compass-fold-i-dark, #3b3550);
+  --warm-fold-ink-light: var(--compass-fold-i-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-i-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="j" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="j" i]) {
+  --warm-fold-light: var(--compass-fold-j-light, #d9c3b0); --warm-fold-dark: var(--compass-fold-j-dark, #4b3529);
+  --warm-fold-ink-light: var(--compass-fold-j-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-j-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="k" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="k" i]) {
+  --warm-fold-light: var(--compass-fold-k-light, #e3d9c6); --warm-fold-dark: var(--compass-fold-k-dark, #4a4232);
+  --warm-fold-ink-light: var(--compass-fold-k-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-k-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="l" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="l" i]) {
+  --warm-fold-light: var(--compass-fold-l-light, #c5cdd7); --warm-fold-dark: var(--compass-fold-l-dark, #353f4b);
+  --warm-fold-ink-light: var(--compass-fold-l-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-l-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="m" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="m" i]) {
+  --warm-fold-light: var(--compass-fold-m-light, #e8cfc8); --warm-fold-dark: var(--compass-fold-m-dark, #4d3632);
+  --warm-fold-ink-light: var(--compass-fold-m-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-m-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="n" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="n" i]) {
+  --warm-fold-light: var(--compass-fold-n-light, #f1cba6); --warm-fold-dark: var(--compass-fold-n-dark, #573823);
+  --warm-fold-ink-light: var(--compass-fold-n-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-n-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="o" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="o" i]) {
+  --warm-fold-light: var(--compass-fold-o-light, #e8d7a6); --warm-fold-dark: var(--compass-fold-o-dark, #4a3f22);
+  --warm-fold-ink-light: var(--compass-fold-o-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-o-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="p" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="p" i]) {
+  --warm-fold-light: var(--compass-fold-p-light, #c6d3bd); --warm-fold-dark: var(--compass-fold-p-dark, #34433a);
+  --warm-fold-ink-light: var(--compass-fold-p-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-p-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="q" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="q" i]) {
+  --warm-fold-light: var(--compass-fold-q-light, #c3ddd3); --warm-fold-dark: var(--compass-fold-q-dark, #25423b);
+  --warm-fold-ink-light: var(--compass-fold-q-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-q-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="r" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="r" i]) {
+  --warm-fold-light: var(--compass-fold-r-light, #a9d4d6); --warm-fold-dark: var(--compass-fold-r-dark, #16464a);
+  --warm-fold-ink-light: var(--compass-fold-r-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-r-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="s" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="s" i]) {
+  --warm-fold-light: var(--compass-fold-s-light, #9ab4e0); --warm-fold-dark: var(--compass-fold-s-dark, #2c3e5c);
+  --warm-fold-ink-light: var(--compass-fold-s-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-s-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="t" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="t" i]) {
+  --warm-fold-light: var(--compass-fold-t-light, #babfe9); --warm-fold-dark: var(--compass-fold-t-dark, #343a68);
+  --warm-fold-ink-light: var(--compass-fold-t-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-t-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="u" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="u" i]) {
+  --warm-fold-light: var(--compass-fold-u-light, #d4cde6); --warm-fold-dark: var(--compass-fold-u-dark, #3b3550);
+  --warm-fold-ink-light: var(--compass-fold-u-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-u-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="v" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="v" i]) {
+  --warm-fold-light: var(--compass-fold-v-light, #d9c3b0); --warm-fold-dark: var(--compass-fold-v-dark, #4b3529);
+  --warm-fold-ink-light: var(--compass-fold-v-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-v-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="w" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="w" i]) {
+  --warm-fold-light: var(--compass-fold-w-light, #e3d9c6); --warm-fold-dark: var(--compass-fold-w-dark, #4a4232);
+  --warm-fold-ink-light: var(--compass-fold-w-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-w-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="x" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="x" i]) {
+  --warm-fold-light: var(--compass-fold-x-light, #c5cdd7); --warm-fold-dark: var(--compass-fold-x-dark, #353f4b);
+  --warm-fold-ink-light: var(--compass-fold-x-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-x-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="y" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="y" i]) {
+  --warm-fold-light: var(--compass-fold-y-light, #e8cfc8); --warm-fold-dark: var(--compass-fold-y-dark, #4d3632);
+  --warm-fold-ink-light: var(--compass-fold-y-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-y-ink-dark, #eceae3);
+}
+:is(.nav-folder-title, .nn-navitem.nn-folder)[data-path^="z" i],
+.nav-files-container > div > .tree-item.nav-folder:has(> .nav-folder-title[data-path^="z" i]) {
+  --warm-fold-light: var(--compass-fold-z-light, #f1cba6); --warm-fold-dark: var(--compass-fold-z-dark, #573823);
+  --warm-fold-ink-light: var(--compass-fold-z-ink-light, #222222); --warm-fold-ink-dark: var(--compass-fold-z-ink-dark, #eceae3);
+}
+.theme-light :is(.nav-folder-title, .nn-navitem.nn-folder, .tree-item.nav-folder) { --warm-fold: var(--warm-fold-light); --warm-fold-ink: var(--warm-fold-ink-light); }
+.theme-dark :is(.nav-folder-title, .nn-navitem.nn-folder, .tree-item.nav-folder) { --warm-fold: var(--warm-fold-dark); --warm-fold-ink: var(--warm-fold-ink-dark); }
+:is(.nav-folder-title, .nn-navitem.nn-folder, .tree-item.nav-folder) { --warm-fold-line: color-mix(in oklab, var(--warm-fold-light) 45%, var(--warm-fold-dark)); }
+
+/* Linie an den Unterordnern und Dateien eines farbigen Ordners (Dateiexplorer: die Einrückungslinien) */
+body:not(.warm-folders-off) .nav-files-container > div > .tree-item.nav-folder { --nav-indentation-guide-color: var(--warm-fold-line); }
+body:not(.warm-folders-off) .nn-navitem.nn-folder:not([data-level="0"]):not([data-level="1"]) { box-shadow: inset 2px 0 0 var(--warm-fold-line); }
+
+/* Fläche (Standard): der oberste Ordner wie ein kleiner Notizkopf in seiner Farbe */
+body:not(.warm-folders-bar):not(.warm-folders-off) .nav-files-container > div > .tree-item.nav-folder > .nav-folder-title,
+body:not(.warm-folders-bar):not(.warm-folders-off) .nn-navitem.nn-folder[data-level="1"] {
+  background-color: var(--warm-fold);
+  color: var(--warm-fold-ink);
+  border-radius: var(--radius-s);
+  margin-block: 2px;
+}
+body:not(.warm-folders-bar):not(.warm-folders-off) .nn-navitem.nn-folder[data-level="1"] :is(.nn-navitem-name, .nn-navitem-icon, .nn-navitem-chevron, .nn-navitem-count),
+body:not(.warm-folders-bar):not(.warm-folders-off) .nav-files-container > div > .tree-item.nav-folder > .nav-folder-title .collapse-icon { color: inherit; }
+body:not(.warm-folders-bar):not(.warm-folders-off) .nav-files-container > div > .tree-item.nav-folder > .nav-folder-title:hover,
+body:not(.warm-folders-bar):not(.warm-folders-off) .nn-navitem.nn-folder[data-level="1"]:hover { background-color: color-mix(in oklab, var(--warm-fold) 88%, var(--warm-fold-ink)); }
+/* Ausgewählt: Rahmen in der Schriftfarbe, die Fläche bleibt */
+body:not(.warm-folders-bar):not(.warm-folders-off) :is(.nav-files-container > div > .tree-item.nav-folder > .nav-folder-title.is-active, .nn-navitem.nn-folder[data-level="1"].nn-selected) {
+  background-color: var(--warm-fold);
+  box-shadow: inset 0 0 0 1.5px var(--warm-fold-ink);
+}
+
+/* Balken: schlichter, nur ein Farbbalken am obersten Ordner */
+body.warm-folders-bar .nav-files-container > div > .tree-item.nav-folder > .nav-folder-title,
+body.warm-folders-bar .nn-navitem.nn-folder[data-level="1"] { box-shadow: inset 4px 0 0 var(--warm-fold-line); }
+
+/* ---------- Callouts ---------- */
+/* Ruhiger als Obsidian: getönte Fläche, Linie links, runde Ecken. Obsidian gibt die Farbe als Hex-Wert an, darum color-mix.
+   Dazu Gregors eigener Typ „focus“. „merke“ gestaltet Compass (Hinweisbox in der Farbe der Notiz). */
+body {
+  --callout-radius: 10px;
+  --callout-padding: 12px 16px 12px 18px;
+  --callout-border-width: 0 0 0 3px;
+  --callout-border-opacity: 0.85;
+  --callout-title-weight: 600;
+  --callout-blend-mode: normal;
+}
+.callout:not([data-callout="merke"]) {
+  background-color: color-mix(in srgb, var(--callout-color) 8%, transparent);
+  border-color: color-mix(in srgb, var(--callout-color) 85%, transparent);
+}
+.theme-dark .callout:not([data-callout="merke"]) { background-color: color-mix(in srgb, var(--callout-color) 15%, transparent); }
+.callout[data-callout="focus"] { --callout-color: #76412e; --callout-icon: lucide-target; }
+.theme-dark .callout[data-callout="focus"] { --callout-color: #c9896b; }
+
+/* ---------- Tabellen ---------- */
+/* Wie bisher (Blue Topaz „Stil 1“): Rahmen, abgesetzte Kopfzeile, Zeilen leicht im Wechsel, Text bricht in der Zelle um */
+.theme-light { --warm-row-alt: rgba(0, 0, 0, 0.025); --warm-row-hover: rgba(0, 0, 0, 0.04); }
+.theme-dark { --warm-row-alt: rgba(0, 0, 0, 0.3); --warm-row-hover: rgba(0, 0, 0, 0.45); }
+:is(.markdown-rendered, .cm-table-widget) tbody tr:nth-child(even) { background-color: var(--warm-row-alt); }
+:is(.markdown-rendered, .cm-table-widget) tbody tr:hover { background-color: var(--warm-row-hover); }
+:is(.markdown-rendered, .cm-table-widget) :is(td, th) { white-space: normal; overflow-wrap: break-word; }
+
+/* ---------- Gliederung ---------- */
+.workspace-leaf-content[data-type="outline"] .tree-item-inner { font-size: 13px; }
+
+/* ---------- Druck und PDF ---------- */
+@media print {
+  :is(h1, h2, h3, h4, h5, h6), .inline-title { color: #000000 !important; }
 }

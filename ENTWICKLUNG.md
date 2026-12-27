@@ -27,6 +27,11 @@ Die Teile werden nur aneinandergehängt, es gibt keinen Bundler und keine Abhän
 
 `theme/Warm` ist ein eigenes Theme und nicht Teil des Plugins: nur Obsidian-Variablen, Regler in Style Settings. Zum Einspielen `theme/Warm/theme.css` und `manifest.json` nach `.obsidian/themes/Warm` im Vault kopieren.
 
+Es ersetzt Blue Topaz (Farbschema „Chocolate Topaz“). Übernommen ist, was Gregor davon wirklich nutzt: seine Style-Settings-Werte (Schriften, Größen, H1-Zeilenhöhe 1,5, Text- und Linkfarben, unterstrichene Links, Tabellen mit Rahmen und Umbruch, Druck in Schwarz, Gliederung 13 px) und die Voreinstellungen, die er sieht, ohne sie gewählt zu haben: farbige Ordner und Callouts. Benutzerdefinierte Aufgaben-Kästchen, cssclasses und Bild-Optionen von Blue Topaz kommen in den Notizen nicht vor (geprüft ohne einen privaten Ordner), darum fehlen sie bewusst.
+
+- Ordnerfarben: Compass setzt pro oberstem Ordner `--compass-fold-<erstes Zeichen>-light/-dark/-ink-light/-ink-dark` (`folderColorVars`, nur Variablen am body). Warm liest sie an den Zeilen mit `data-path` im Dateiexplorer (`.nav-folder-title`, oberster `.tree-item.nav-folder` über `:has`) und in Notebook Navigator (`.nn-navitem.nn-folder`, `data-level` 1 = oberster Ordner). Ohne Compass gilt eine Farbe je Anfangszeichen. Ordner mit gleichem Anfangszeichen teilen sich die Farbe. Stile per Style Settings: Fläche (Standard), Balken, Aus.
+- Callouts: Obsidian liefert `--callout-color` seit 1.1x als Hex-Wert, darum `color-mix` statt `rgba(var(…))`. „merke“ gestaltet Compass, „focus“ Warm.
+
 ## Arbeiten
 
 ```bash

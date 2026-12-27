@@ -283,6 +283,26 @@ const NOTE_DEFAULTS = {
   },
 };
 
+// Ordnerfarben für Themes wie Warm: Schlüssel ist das erste Zeichen des obersten Ordners, „40 Quotes“ → --compass-fold-4-light.
+// Compass setzt nur Variablen und färbt die Seitenleiste nicht selbst. Nicht vergebene Zeichen werden geleert.
+const FOLDER_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz";
+const folderChar = (name) => { const c = String(name == null ? "" : name).trim().charAt(0).toLowerCase(); return c && FOLDER_CHARS.includes(c) ? c : ""; };
+// color(theme) → { light, dark, inkLight, inkDark }
+function folderColorVars(map, color) {
+  const v = {};
+  for (const c of FOLDER_CHARS) for (const part of ["light", "dark", "ink-light", "ink-dark"]) v["--compass-fold-" + c + "-" + part] = "";
+  for (const [name, theme] of Object.entries(map || {})) {
+    const c = folderChar(name);
+    if (!c || !Object.hasOwn(THEMES, theme)) continue;
+    const col = color(theme);
+    v["--compass-fold-" + c + "-light"] = col.light;
+    v["--compass-fold-" + c + "-dark"] = col.dark;
+    v["--compass-fold-" + c + "-ink-light"] = col.inkLight;
+    v["--compass-fold-" + c + "-ink-dark"] = col.inkDark;
+  }
+  return v;
+}
+
 // Name einer Vorlage ohne „Template“: „Write Template“ wird „Write“. So steht es auch in der Eigenschaft „vorlage“.
 const templateKey = (basename) => basename.replace(/\s*template\s*$/i, "").trim();
 

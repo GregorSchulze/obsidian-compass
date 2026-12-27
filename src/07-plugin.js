@@ -275,6 +275,11 @@ module.exports = class QuoteCardPlugin extends Plugin {
       v["--nh-" + k + "-meta-light"] = String(metaAlpha(k === "schwarz" ? "#f2efe8" : textLight, light));
       v["--nh-" + k + "-meta-dark"] = String(metaAlpha(k === "schwarz" ? "#f2efe8" : textDark, dark));
     }
+    // Farbe pro Ordner auch für die Seitenleiste, wenn das Theme sie nutzt (Warm)
+    Object.assign(v, folderColorVars(n.folderThemes, (k) => ({
+      light: v["--nh-" + k + "-light"], dark: v["--nh-" + k + "-dark"],
+      inkLight: k === "schwarz" ? "#f2efe8" : textLight, inkDark: k === "schwarz" ? "#f2efe8" : textDark,
+    })));
     return Object.assign(v, {
       "--nh-text-light": safeColor(n.textLight, NOTE_DEFAULTS.textLight),
       "--nh-text-dark": safeColor(n.textDark, NOTE_DEFAULTS.textDark),
