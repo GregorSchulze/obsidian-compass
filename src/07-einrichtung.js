@@ -26,6 +26,7 @@ const SETUP_ROOT_INFO = {
 };
 
 // Empfohlene Plugins. Installiert wird über Obsidians offizielle Plugin-Seite, nie im Hintergrund.
+// Iconize fehlt bewusst: Symbole für Ordner und Dateien setzt Compass selbst (07-ordnersymbole.js).
 const SETUP_PLUGINS = [
   { id: "templater-obsidian", name: "Templater", dl: "6,2 Mio.", core: true,
     why: ["Jede neue Notiz bekommt automatisch die Vorlage ihres Ordners.", "Every new note automatically gets the template of its folder."],
@@ -36,9 +37,6 @@ const SETUP_PLUGINS = [
   { id: "obsidian-style-settings", name: "Style Settings", dl: "2,8 Mio.",
     why: ["Schrift und Farben einstellen, ohne Code.", "Adjust fonts and colours without code."],
     with: ["Optional: wirkt nur mit Themes, die Regler anbieten, etwa Minimal oder Blue Topaz.", "Optional: only works with themes that offer options, such as Minimal or Blue Topaz."] },
-  { id: "obsidian-icon-folder", name: "Iconize", dl: "2,3 Mio.", core: true,
-    why: ["Symbole für Ordner, damit du sofort siehst, wo was ist.", "Icons for folders, so you see at a glance where things are."],
-    with: ["Symbol setzen: Rechtsklick auf einen Ordner.", "To set an icon: right-click a folder."] },
   { id: "notebook-navigator", name: "Notebook Navigator", dl: "1,1 Mio.", core: true,
     why: ["Notizen als Liste mit Vorschau, ähnlich wie Apple Notizen.", "Notes as a list with previews, similar to Apple Notes."],
     with: ["Für den Einstieg übersichtlicher als die normale Ordnerliste.", "Easier to start with than the standard folder list."] },

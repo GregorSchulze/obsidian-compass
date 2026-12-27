@@ -228,3 +228,8 @@ test("Keine Vorlage für Personen im öffentlichen Plugin", () => {
     for (const f of p.files) assert.doesNotMatch(f.content || "", /^(relation|birthday): /m, f.path);
   }
 });
+
+test("Einrichtung empfiehlt Iconize nicht mehr, Compass setzt Symbole selbst", () => {
+  const src = readFileSync(join(root, "src", "07-einrichtung.js"), "utf8");
+  assert.doesNotMatch(src, /id: "obsidian-icon-folder"/);
+});
