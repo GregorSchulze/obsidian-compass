@@ -964,6 +964,10 @@ body.qc-mode-dark .quote-card.is-schwarz,
 body.qc-mode-auto.theme-dark .quote-card.is-schwarz { background: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; --qc-meta: var(--nh-schwarz-meta-dark, 0.75); }
 body .quote-card-previews .quote-card-preview.qc-force-light .quote-card.is-schwarz { background: var(--nh-schwarz-light, #141414); color: #f2efe8; --qc-meta: var(--nh-schwarz-meta-light, 0.75); }
 body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schwarz { background: var(--nh-schwarz-dark, #0b0b0b); color: #f2efe8; --qc-meta: var(--nh-schwarz-meta-dark, 0.75); }
+/* Eigene Ordnerfarbe: Compass setzt Fläche und Schrift am Kopf selbst (mit 4,5 : 1), auch wenn das Grundthema Schwarz ist */
+.note-header.has-own-color { color: var(--nh-text-light, #222); }
+body.nh-mode-dark .note-header.has-own-color,
+body.nh-mode-auto.theme-dark .note-header.has-own-color { color: var(--nh-text-dark, #eceae3); }
 .note-header.is-mono { --nh-bg: var(--nh-mono-light, #ffffff); --nh-meta: var(--nh-mono-meta-light, 0.75); }
 body.nh-mode-dark .note-header.is-mono,
 body.nh-mode-auto.theme-dark .note-header.is-mono { --nh-bg: var(--nh-mono-dark, #111111); --nh-meta: var(--nh-mono-meta-dark, 0.75); }

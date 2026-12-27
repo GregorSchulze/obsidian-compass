@@ -56,7 +56,10 @@ class NoteHeader extends MarkdownRenderChild {
     el.empty();
     const T = noteText();
     const locale = baseText().locale;
-    const head = el.createDiv({ cls: "note-header is-" + this.theme(fm), attr: { lang: uiLang() } });
+    const theme = this.theme(fm);
+    const head = el.createDiv({ cls: "note-header is-" + theme, attr: { lang: uiLang() } });
+    const own = folderOwnColor(this.plugin, this.sourcePath);
+    if (own) { head.addClass("has-own-color"); head.setCssProps(ownHeaderVars(theme, own, this.plugin.settings.notes)); }
 
     // Bereich aus dem Ordnerpfad: „60 Write/Fachlektüre/Design“ wird „Write · Fachlektüre / Design“
     const parts = this.sourcePath.split("/").slice(0, -1);
@@ -276,6 +279,8 @@ const NOTE_DEFAULTS = {
   rootTemplate: "ask",
   // Oberster Ordner → Farbthema, z. B. { "40 Quotes": "blau" }. Leer: Es gelten Vorlage, Block und Standard.
   folderThemes: {},
+  // Eigene Farben pro Ordner: { "40 Quotes": { light: "#…", dark: "#…" } }, gehen vor dem Farbthema
+  folderColors: {},
   templateThemes: {
     Write: "salbei", Buch: "blau", Reflexion: "blau", Rezept: "blau",
     Journal: "ocker", Jahresrückblick: "ocker", Everyday: "sand", Note: "sand",
@@ -283,22 +288,73 @@ const NOTE_DEFAULTS = {
   },
 };
 
+// Eigene Farbe eines Ordners: helle Fläche, dazu die dunkle (fehlt sie, wird sie abgeleitet). Ungültiges zählt nicht.
+function ownColor(c) {
+  const light = ownHex(c && c.light);
+  return light ? { light, dark: ownHex(c.dark) || darkFrom(light) } : null;
+}
+// Eigene Farbe des obersten Ordners, in dem die Notiz liegt, oder null
+function folderOwnColor(plugin, path) {
+  const map = plugin.settings.notes.folderColors || {};
+  const parts = String(path || "").split("/");
+  return parts.length > 1 && Object.hasOwn(map, parts[0]) ? ownColor(map[parts[0]]) : null;
+}
+// Kopf und Footer mit eigener Ordnerfarbe: Die Variablen des Grundthemas werden am Element selbst überschrieben,
+// die Schrift wechselt bei dunklen Flächen auf Hell (immer mindestens 4,5 : 1)
+function ownHeaderVars(theme, own, n) {
+  const inkLight = inkOn(own.light, safeColor(n.textLight, NOTE_DEFAULTS.textLight));
+  const inkDark = inkOn(own.dark, safeColor(n.textDark, NOTE_DEFAULTS.textDark));
+  return {
+    ["--nh-" + theme + "-light"]: own.light, ["--nh-" + theme + "-dark"]: own.dark,
+    ["--nh-" + theme + "-meta-light"]: String(metaAlpha(inkLight, own.light)),
+    ["--nh-" + theme + "-meta-dark"]: String(metaAlpha(inkDark, own.dark)),
+    "--nh-text-light": inkLight, "--nh-text-dark": inkDark,
+  };
+}
+
 // Ordnerfarben für Themes wie Warm: Schlüssel ist das erste Zeichen des obersten Ordners, „40 Quotes“ → --compass-fold-4-light.
 // Compass setzt nur Variablen und färbt die Seitenleiste nicht selbst. Nicht vergebene Zeichen werden geleert.
 const FOLDER_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz";
+const FOLD_PARTS = ["light", "dark", "ink-light", "ink-dark", "text-light", "text-dark"];
 const folderChar = (name) => { const c = String(name == null ? "" : name).trim().charAt(0).toLowerCase(); return c && FOLDER_CHARS.includes(c) ? c : ""; };
-// color(theme) → { light, dark, inkLight, inkDark }
-function folderColorVars(map, color) {
+// Hintergrund der Seitenleiste in Warm; daran misst sich die Schrift der Unterordner
+const SIDE_LIGHT = "#f3eadb", SIDE_DARK = "#1b1b1b";
+// Farbton einer Fläche in gewünschter Helligkeit, kräftiger gesättigt, damit er als Schrift farbig wirkt.
+// Fast graue Flächen bleiben grau (Hilfsordner); hat die helle Fläche kaum Farbe, zählt der Farbton der dunklen.
+function toneOf(hex, L, alt) {
+  let [, A, B] = hexToOklab(hex), C = Math.hypot(A, B);
+  if (C < 0.02 && alt) { const o = hexToOklab(alt); if (Math.hypot(o[1], o[2]) > C) { A = o[1]; B = o[2]; C = Math.hypot(A, B); } }
+  const want = C < 0.02 ? C * 1.5 : Math.min(0.13, Math.max(0.07, C * 1.8));
+  const k = C > 1e-6 ? want / C : 0;
+  return oklabToHex([L, A * k, B * k]);
+}
+// Schrift in der Farbe des Ordners für Unterordner (und Rahmen/Balken): hell L 0,5, dunkel L 0,8,
+// beides mit mindestens 4,5 : 1 zur Seitenleiste
+function folderText(light, dark) {
+  return {
+    textLight: reachContrast(toneOf(light, 0.5, dark), "#141414", SIDE_LIGHT),
+    textDark: reachContrast(toneOf(light, 0.8, dark), "#f2efe8", SIDE_DARK),
+  };
+}
+// color(theme, own) → { light, dark, inkLight, inkDark }; own ist die eigene Farbe des Ordners oder null
+function folderColorVars(map, own, color) {
   const v = {};
-  for (const c of FOLDER_CHARS) for (const part of ["light", "dark", "ink-light", "ink-dark"]) v["--compass-fold-" + c + "-" + part] = "";
-  for (const [name, theme] of Object.entries(map || {})) {
+  for (const c of FOLDER_CHARS) for (const part of FOLD_PARTS) v["--compass-fold-" + c + "-" + part] = "";
+  const names = new Set(Object.keys(map || {}).concat(Object.keys(own || {})));
+  for (const name of names) {
     const c = folderChar(name);
-    if (!c || !Object.hasOwn(THEMES, theme)) continue;
-    const col = color(theme);
+    if (!c) continue;
+    const mine = own && Object.hasOwn(own, name) ? ownColor(own[name]) : null;
+    const theme = map && Object.hasOwn(map, name) && Object.hasOwn(THEMES, map[name]) ? map[name] : "";
+    if (!mine && !theme) continue;
+    const col = color(theme, mine);
+    const text = folderText(col.light, col.dark);
     v["--compass-fold-" + c + "-light"] = col.light;
     v["--compass-fold-" + c + "-dark"] = col.dark;
     v["--compass-fold-" + c + "-ink-light"] = col.inkLight;
     v["--compass-fold-" + c + "-ink-dark"] = col.inkDark;
+    v["--compass-fold-" + c + "-text-light"] = text.textLight;
+    v["--compass-fold-" + c + "-text-dark"] = text.textDark;
   }
   return v;
 }
@@ -638,6 +694,9 @@ class NoteFooter extends MarkdownRenderChild {
     // Footer in der Farbe des Kopfs, damit das Ende der Notiz erkennbar ist
     const th = noteTheme(this.plugin, fm, "", this.sourcePath);
     const foot = el.createDiv({ cls: "note-footer" });
+    // Eigene Ordnerfarbe: dieselben Variablen am Footer überschreiben, dann greifen die Verweise unten auf sie
+    const own = folderOwnColor(this.plugin, this.sourcePath);
+    if (own) foot.setCssProps(ownHeaderVars(th, own, n));
     foot.style.setProperty("--nf-light", "var(--nh-" + th + "-light)");
     foot.style.setProperty("--nf-dark", "var(--nh-" + th + "-dark)");
     foot.style.setProperty("--nf-meta-light", "var(--nh-" + th + "-meta-light)");

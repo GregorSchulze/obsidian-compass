@@ -35,6 +35,7 @@ module.exports = class QuoteCardPlugin extends Plugin {
     this.footers = new Set();
     this.settings.categoryThemes = Object.assign({}, this.settings.categoryThemes);
     this.settings.notes.folderThemes = Object.assign({}, this.settings.notes.folderThemes);
+    this.settings.notes.folderColors = Object.assign({}, this.settings.notes.folderColors);
     if (this.settings.shareFolder === "_assets/Quotes geteilt") this.settings.shareFolder = DEFAULTS.shareFolder;
     this.settings = { ...this.settings, ...firstRunSettings(stored) };
     this.quoteViews = new Set();
@@ -161,11 +162,15 @@ module.exports = class QuoteCardPlugin extends Plugin {
     }
     // Benennst du einen Ordner um, zieht seine Farbe mit
     this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
-      const map = this.settings.notes.folderThemes;
-      if (!file.children || file.path.includes("/") || !Object.hasOwn(map, oldPath)) return;
-      map[file.path] = map[oldPath];
-      delete map[oldPath];
-      void this.saveSettings();
+      if (!file.children || file.path.includes("/")) return;
+      let moved = false;
+      for (const map of [this.settings.notes.folderThemes, this.settings.notes.folderColors]) {
+        if (!Object.hasOwn(map, oldPath)) continue;
+        map[file.path] = map[oldPath];
+        delete map[oldPath];
+        moved = true;
+      }
+      if (moved) void this.saveSettings();
     }));
     // Beim Öffnen die Karte zeigen, nicht ihren Code
     this.cursorGuard = new CursorGuard(this);
@@ -276,10 +281,11 @@ module.exports = class QuoteCardPlugin extends Plugin {
       v["--nh-" + k + "-meta-dark"] = String(metaAlpha(k === "schwarz" ? "#f2efe8" : textDark, dark));
     }
     // Farbe pro Ordner auch für die Seitenleiste, wenn das Theme sie nutzt (Warm)
-    Object.assign(v, folderColorVars(n.folderThemes, (k) => ({
-      light: v["--nh-" + k + "-light"], dark: v["--nh-" + k + "-dark"],
-      inkLight: k === "schwarz" ? "#f2efe8" : textLight, inkDark: k === "schwarz" ? "#f2efe8" : textDark,
-    })));
+    // Eigene Farben pro Ordner gehen vor; ihre Schrift wechselt bei dunklen Flächen auf Hell
+    Object.assign(v, folderColorVars(n.folderThemes, n.folderColors, (k, own) => (own
+      ? { light: own.light, dark: own.dark, inkLight: inkOn(own.light, textLight), inkDark: inkOn(own.dark, textDark) }
+      : { light: v["--nh-" + k + "-light"], dark: v["--nh-" + k + "-dark"],
+        inkLight: k === "schwarz" ? "#f2efe8" : textLight, inkDark: k === "schwarz" ? "#f2efe8" : textDark })));
     return Object.assign(v, {
       "--nh-text-light": safeColor(n.textLight, NOTE_DEFAULTS.textLight),
       "--nh-text-dark": safeColor(n.textDark, NOTE_DEFAULTS.textDark),

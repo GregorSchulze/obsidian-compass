@@ -5,8 +5,8 @@ const SETTINGS_TEXT = {
     languageDesc: "Für Einstellungen, Dialoge, Menüs und Hinweise. Befehlsnamen wechseln nach einem Neustart von Obsidian.",
     cursorGuard: "Karten beim Öffnen zeigen", cursorGuardDesc: "Obsidian setzt den Cursor beim Öffnen oft in den ersten Block und zeigt dann Code statt der Karte. Compass rückt ihn in die Zeile darunter. Zum Bearbeiten einfach in den Block klicken.",
     foldProperties: "Eigenschaften eingeklappt öffnen", foldPropertiesDesc: "Klappt die Eigenschaften beim Öffnen jeder Notiz ein. Ein Klick auf „Eigenschaften“ zeigt sie.",
-    folders: "Farbe pro Ordner", foldersDesc: "Das Design bleibt gleich, jeder Ordner bekommt seine Farbe. Sie gilt für Köpfe und Footer aller Notizen darin, auch in Unterordnern, und geht vor Vorlage und Standard-Thema. Zitatkarten folgen dem Thema im Reiter Zitate.",
-    folderNone: "Keine eigene Farbe", allFolders: "Alle Ordnerfarben aufheben", allFoldersDesc: "Danach gelten wieder Vorlage und Standard-Thema.",
+    folders: "Farbe pro Ordner", foldersDesc: "Das Design bleibt gleich, jeder Ordner bekommt seine Farbe. Sie gilt für Köpfe und Footer aller Notizen darin, auch in Unterordnern, und geht vor Vorlage und Standard-Thema. Zitatkarten folgen dem Thema im Reiter Zitate. Mit „Eigene Farbe“ wählst du die Fläche frei; die dunkle wird passend vorgeschlagen, die Schrift bleibt lesbar. Themes wie Warm färben damit auch die Seitenleiste.",
+    folderNone: "Keine eigene Farbe", folderOwn: "Eigene Farbe", ownLight: "Fläche hell", ownDark: "Fläche dunkel", allFolders: "Alle Ordnerfarben aufheben", allFoldersDesc: "Danach gelten wieder Vorlage und Standard-Thema.",
     noteLang: "Eigenschaften in Notizen", noteLangDesc: "Namen, die Compass für neue Eigenschaften verwendet, z. B. summary oder kernaussage. Vorhandene behalten ihren Namen, Compass liest beide.",
     tabsAria: "Einstellungen für", tabs: { quotes: "Quotes", notes: "Notizen", howto: "How To" },
     setup: "Einrichtung / Setup", setupDesc: "Legt Ordner, Vorlagen, Listen, Startseite und 100 Startzitate an, auf Deutsch oder Englisch. Vorhandenes wird nie überschrieben.",
@@ -90,8 +90,8 @@ const SETTINGS_TEXT = {
     languageDesc: "For settings, dialogs, menus and notices. Command names change after restarting Obsidian.",
     cursorGuard: "Show cards when opening", cursorGuardDesc: "Obsidian often places the cursor in the first block when a note opens, which shows code instead of the card. Compass moves it to the line below. To edit, just click into the block.",
     foldProperties: "Open notes with properties folded", foldPropertiesDesc: "Folds the properties whenever you open a note. Click “Properties” to show them.",
-    folders: "Colour per folder", foldersDesc: "The design stays the same, each folder gets its own colour. It applies to the headers and footers of all notes inside, including subfolders, and comes before template and default theme. Quote cards follow the theme in the Quotes tab.",
-    folderNone: "No colour of its own", allFolders: "Remove all folder colours", allFoldersDesc: "Template and default theme apply again afterwards.",
+    folders: "Colour per folder", foldersDesc: "The design stays the same, each folder gets its own colour. It applies to the headers and footers of all notes inside, including subfolders, and comes before template and default theme. Quote cards follow the theme in the Quotes tab. With “Own colour” you pick the surface freely; a matching dark one is suggested and the text stays readable. Themes like Warm use it for the sidebar too.",
+    folderNone: "No colour of its own", folderOwn: "Own colour", ownLight: "Light surface", ownDark: "Dark surface", allFolders: "Remove all folder colours", allFoldersDesc: "Template and default theme apply again afterwards.",
     noteLang: "Properties in notes", noteLangDesc: "Names Compass uses for new properties, e.g. summary or kernaussage. Existing ones keep their names; Compass reads both.",
     tabsAria: "Settings for", tabs: { quotes: "Quotes", notes: "Notes", howto: "How To" },
     setup: "Setup", setupDesc: "Creates folders, templates, lists, a home page and 100 starter quotes, in English or German. Nothing that already exists is ever overwritten.",
@@ -198,6 +198,7 @@ function applyThemeChange(settings, kind, theme, chosen) {
   } else {
     settings.notes.defaultTheme = theme;
     drop(settings.notes.folderThemes, chosen.folders);
+    drop(settings.notes.folderColors || {}, chosen.folders);
     drop(settings.notes.templateThemes, chosen.templates);
   }
 }
@@ -638,17 +639,54 @@ class QuoteCardSettings extends PluginSettingTab {
     for (const name of tops) {
       const row = new Setting(containerEl).setName(name);
       const current = folderTheme(this.plugin, name + "/");
-      if (current) row.controlEl.createSpan({ cls: "cmp-swatch cmp-dot is-" + current, attr: { "aria-hidden": "true" } });
-      row.addDropdown((d) => d.addOptions(Object.assign({ "": T.folderNone }, themeOptions)).setValue(current).onChange(async (v) => {
-        if (v) s.folderThemes[name] = v;
-        else delete s.folderThemes[name];
-        await save();
-        this.display();
-      }));
+      const own = ownColor(s.folderColors[name]);
+      if (current && !own) row.controlEl.createSpan({ cls: "cmp-swatch cmp-dot is-" + current, attr: { "aria-hidden": "true" } });
+      row.addDropdown((d) => d.addOptions(Object.assign({ "": T.folderNone }, themeOptions, { own: T.folderOwn }))
+        .setValue(own ? "own" : current).onChange(async (v) => {
+          if (v === "own") {
+            // Start mit den Farben des bisherigen Themas; das Thema bleibt als Grundlage für die Köpfe
+            const base = current || (THEMES[s.defaultTheme] ? s.defaultTheme : "sand");
+            s.folderThemes[name] = base;
+            s.folderColors[name] = { light: safeColor(s[base + "Light"], NOTE_DEFAULTS[base + "Light"]), dark: safeColor(s[base + "Dark"], NOTE_DEFAULTS[base + "Dark"]) };
+          } else {
+            delete s.folderColors[name];
+            if (v) s.folderThemes[name] = v;
+            else delete s.folderThemes[name];
+          }
+          await save();
+          this.display();
+        }));
+      if (!own) continue;
+      // Helle Fläche frei wählen, die dunkle wird dazu vorgeschlagen und lässt sich danach anpassen
+      let darkPicker = null;
+      row.addColorPicker((c) => {
+        c.colorPickerEl.setAttr("aria-label", name + ": " + T.ownLight);
+        c.colorPickerEl.setAttr("title", T.ownLight);
+        c.setValue(own.light).onChange(async (val) => {
+          const light = ownHex(val);
+          if (!light) return;
+          const dark = darkFrom(light);
+          s.folderColors[name] = { light, dark };
+          if (darkPicker) darkPicker.setValue(dark);
+          await save();
+        });
+      });
+      row.addColorPicker((c) => {
+        darkPicker = c;
+        c.colorPickerEl.setAttr("aria-label", name + ": " + T.ownDark);
+        c.colorPickerEl.setAttr("title", T.ownDark);
+        c.setValue(own.dark).onChange(async (val) => {
+          const dark = ownHex(val), mine = ownColor(s.folderColors[name]);
+          if (!dark || !mine) return;
+          s.folderColors[name] = { light: mine.light, dark };
+          await save();
+        });
+      });
     }
     new Setting(containerEl).setName(T.allFolders).setDesc(T.allFoldersDesc)
       .addButton((b) => b.setButtonText(T.clear).onClick(async () => {
         s.folderThemes = {};
+        s.folderColors = {};
         await save();
         this.display();
       }));

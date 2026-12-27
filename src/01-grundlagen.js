@@ -639,6 +639,48 @@ const contrast = (a, b) => {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
 };
+
+// Farben in OKLab: mischen wie das Auge (ohne graue Mitte) und zu einer hellen Fläche die passende dunkle ableiten
+const ownHex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v == null ? "" : v)) ? String(v).toLowerCase() : "");
+const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+const fromLinear = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+function hexToOklab(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => toLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const q = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q];
+}
+function oklabToHex([L, A, B]) {
+  const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
+  const m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
+  const q = Math.pow(L - 0.0894841775 * A - 1.291485548 * B, 3);
+  const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * q,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * q,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * q];
+  return "#" + rgb.map((v) => Math.round(Math.min(1, Math.max(0, fromLinear(v))) * 255).toString(16).padStart(2, "0")).join("");
+}
+// t = Anteil von x
+const mixOklab = (x, y, t) => { const a = hexToOklab(x), b = hexToOklab(y); return oklabToHex(a.map((v, i) => b[i] + (v - b[i]) * t)); };
+// Dunkle Fläche zu einer hellen: gleicher Farbton, so hell (L 0,36) und kräftig (höchstens 0,08) wie die Compass-Farben im Dunkeln
+function darkFrom(light) {
+  const [, A, B] = hexToOklab(light);
+  const C = Math.hypot(A, B), k = C > 1e-6 ? Math.min(C, 0.08) / C : 0;
+  return oklabToHex([0.36, A * k, B * k]);
+}
+// Schrift auf einer Fläche: die gewünschte, wenn sie 4,5 : 1 schafft, sonst Hell oder Dunkel, je nachdem, was besser lesbar ist
+function inkOn(bg, preferred) {
+  if (contrast(preferred, bg) >= 4.5) return preferred;
+  return contrast("#f2efe8", bg) >= contrast("#141414", bg) ? "#f2efe8" : "#141414";
+}
+// Von „from“ Richtung „to“ gehen, bis die Farbe auf „bg“ 4,5 : 1 erreicht
+function reachContrast(from, to, bg) {
+  let t = 0, c = from;
+  while (contrast(c, bg) < 4.5 && t < 1) { t = Math.min(1, t + 0.05); c = mixOklab(to, from, t); }
+  return c;
+}
 // Zusatzinfos (Quelle, Übersetzung, Kopfzeilen, Striche) treten zurück: kleiner und durchscheinend.
 // So durchscheinend wie möglich (bis META_ALPHA), aber immer mindestens 4,5 : 1 Kontrast zum Hintergrund.
 const META_ALPHA = 0.6;
