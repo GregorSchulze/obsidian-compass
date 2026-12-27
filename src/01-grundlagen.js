@@ -5,7 +5,7 @@
 // Alles wird als Text gesetzt, nie als HTML. Links nur mit http oder https.
 // Außerdem: ```note-header``` für einen farbigen Kopf in normalen Notizen.
 // Aussehen in Einstellungen → Compass, getrennt nach Quotes und Notizen, gespeichert als CSS-Variablen.
-const { Plugin, MarkdownRenderChild, PluginSettingTab, Setting, setIcon, Notice, Modal, FuzzySuggestModal, MarkdownView, Platform, normalizePath, Scope } = require("obsidian");
+const { Plugin, MarkdownRenderChild, PluginSettingTab, Setting, setIcon, getIcon, getIconIds, Notice, Modal, FuzzySuggestModal, MarkdownView, Platform, normalizePath, Scope } = require("obsidian");
 
 const DEFAULTS = {
   mode: "auto",
@@ -675,10 +675,10 @@ function inkOn(bg, preferred) {
   if (contrast(preferred, bg) >= 4.5) return preferred;
   return contrast("#f2efe8", bg) >= contrast("#141414", bg) ? "#f2efe8" : "#141414";
 }
-// Von „from“ Richtung „to“ gehen, bis die Farbe auf „bg“ 4,5 : 1 erreicht
-function reachContrast(from, to, bg) {
+// Von „from“ Richtung „to“ gehen, bis die Farbe auf „bg“ 4,5 : 1 (oder „min“) erreicht
+function reachContrast(from, to, bg, min = 4.5) {
   let t = 0, c = from;
-  while (contrast(c, bg) < 4.5 && t < 1) { t = Math.min(1, t + 0.05); c = mixOklab(to, from, t); }
+  while (contrast(c, bg) < min && t < 1) { t = Math.min(1, t + 0.05); c = mixOklab(to, from, t); }
   return c;
 }
 // Zusatzinfos (Quelle, Übersetzung, Kopfzeilen, Striche) treten zurück: kleiner und durchscheinend.

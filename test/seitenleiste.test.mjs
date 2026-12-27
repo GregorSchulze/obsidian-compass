@@ -111,15 +111,13 @@ test("Warm liest jede Compass-Variable, Unterordner erben die Farbe, drei Stile"
   assert.doesNotMatch(theme, /rgba\(var\(--callout-color\)/);
 });
 
-test("Warm: ein Akzent zieht sich durch, lesbar auf Papier und auf Dunkel", () => {
-  assert.match(theme, /id: warm-accent\n[\s\S]*?format: hsl-split/, "Akzent in Style Settings, für Obsidians --accent-h/s/l");
-  assert.match(theme, /--accent-h: var\(--warm-accent-h\) !important;/);
-  assert.equal((theme.match(/--warm-link: hsl\(var\(--accent-h\), var\(--accent-s\), var\(--accent-l\)\);/g) || []).length, 2, "Links folgen dem Akzent, hell und dunkel");
-  for (const v of ["--callout-info", "--callout-default", "--list-marker-color", "--caret-color"]) assert.match(theme, new RegExp(v + ": [^;]*accent"), v);
-  assert.match(theme, /\.callout\[data-callout="focus"\] \{ --callout-color: hsl\(var\(--accent-h\)/);
-  assert.doesNotMatch(theme, /--accent-h: 1[79] !important/, "kein zweiter (brauner) Akzent mehr");
-  assert.doesNotMatch(theme, /#005a96|#8ec5f0/i, "kein zweites Blau für Links");
-  // Standardwerte: Tannengrün hell und dunkel, mindestens 4,5 : 1 zum Hintergrund und zur Schrift darauf
-  assert.ok(lib.contrast("#2f5e4e", "#faf4eb") >= 4.5 && lib.contrast("#2f5e4e", "#ffffff") >= 4.5);
-  assert.ok(lib.contrast("#8dbfa8", "#222222") >= 4.5 && lib.contrast("#8dbfa8", "#1b1b1b") >= 4.5);
+test("Warm: keine eigene Akzentfarbe, Links in eigenem Blau, Fließtext in Avenir Next", () => {
+  assert.doesNotMatch(theme, /id: warm-accent\b/, "keine Akzent-Einstellung");
+  assert.doesNotMatch(theme, /--accent-[hsl]:/, "Obsidians Akzent bleibt unangetastet");
+  assert.doesNotMatch(theme, /--(interactive|text)-accent:/, "Akzent-Varianten kommen aus Obsidian");
+  assert.match(theme, /\.theme-light \{[^}]*--warm-link: #005a96;/);
+  assert.match(theme, /\.theme-dark \{[^}]*--warm-link: #8ec5f0;/);
+  assert.ok(lib.contrast("#005a96", "#faf4eb") >= 4.5 && lib.contrast("#8ec5f0", "#222222") >= 4.5, "Links lesbar");
+  assert.match(theme, /--warm-text-font: "Avenir Next", -apple-system/);
+  assert.match(theme, /id: warm-text-font[\s\S]*?default: '"Avenir Next"/);
 });

@@ -2043,3 +2043,63 @@ body .quote-card-previews .quote-card-preview.qc-force-dark .quote-card.is-schie
 .qc-setting-fixed {
   opacity: 0.55;
 }
+
+/* Symbole vor Ordnern und Dateien (wie Iconize). Größe und Abstand kann ein Theme über die Variablen ändern. */
+.compass-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  align-self: center;
+  width: var(--compass-icon-size, 16px);
+  height: var(--compass-icon-size, 16px);
+  margin-inline-end: var(--compass-icon-gap, 5px);
+  font-size: calc(var(--compass-icon-size, 16px) * 0.9);
+  line-height: 1;
+  color: inherit;
+}
+.compass-icon svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.75px;
+}
+.theme-light .compass-icon.has-color {
+  color: var(--compass-icon-light);
+}
+.theme-dark .compass-icon.has-color {
+  color: var(--compass-icon-dark);
+}
+.cmp-icon-preview {
+  margin-inline-end: 8px;
+  vertical-align: -3px;
+}
+.cmp-icon-search {
+  width: 100%;
+  margin-bottom: 4px;
+}
+.cmp-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 8px 0 4px;
+}
+.cmp-icon-grid > p,
+.cmp-icon-grid > .cmp-icon-emoji {
+  grid-column: 1 / -1;
+}
+.cmp-icon-choice {
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cmp-icon-choice .compass-icon {
+  --compass-icon-size: 20px;
+  margin: 0;
+}
+.cmp-icon-choice.is-current {
+  box-shadow: 0 0 0 2px var(--interactive-accent);
+}

@@ -690,6 +690,7 @@ class QuoteCardSettings extends PluginSettingTab {
         await save();
         this.display();
       }));
+    iconSettings(this, containerEl);
 
     // Vorlagen einem Thema zuordnen. Neue Notizen tragen ihre Vorlage in „vorlage“, so wirkt eine Änderung sofort auch auf bestehende Notizen.
     new Setting(containerEl).setName(T.templates).setHeading();

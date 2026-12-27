@@ -9,7 +9,7 @@ const setupKey = (lang, key) => (lang === "en" ? SETUP_KEYS_EN[key] || key : key
 const SETUP_TOPICS = [
   { id: "journal", ico: "✍️", name: ["Tagebuch & Gedanken", "Journal & thoughts"], folder: "10 Reflect/Journal", tpl: ["Journal"], basic: true },
   { id: "career", ico: "💼", name: ["Arbeit & Karriere", "Work & career"], folder: "10 Reflect/Career", tpl: ["Note"], basic: true },
-  { id: "family", ico: "💌", name: ["Familie & Freunde", "Family & friends"], folder: "20 Connect/Family", tpl: ["Person"], basic: true },
+  { id: "family", ico: "💌", name: ["Familie & Freunde", "Family & friends"], folder: "20 Connect/Family", tpl: ["Note"], basic: true },
   { id: "stories", ico: "📖", name: ["Erinnerungen & Geschichten", "Memories & stories"], folder: "20 Connect/Lovely Stories", tpl: ["Story"], basic: true },
   { id: "recipes", ico: "🍳", name: ["Rezepte", "Recipes"], folder: "20 Connect/Recipes", tpl: ["Recipe"], basic: true },
   { id: "projects", ico: "🧭", name: ["Projekte & Hobbys", "Projects & hobbies"], folder: "30 Projects", tpl: ["Project"], basic: true, lists: ["project"] },
@@ -58,6 +58,7 @@ const SETUP_PLUGINS = [
     with: ["Einmalig für den Umzug. Danach kannst du es wieder ausschalten.", "Only needed for the move. You can switch it off afterwards."] },
 ];
 
+// Bewusst ohne Vorlage für Personen: die bleibt privat und wird nicht mit dem Plugin verteilt.
 // Vorlagen: Eigenschaften [Name, Art, Vorgabe] mit deutschen Namen, Abschnitte [Deutsch, Englisch, Anfang].
 // Keine %%-Hinweise: In der Live-Vorschau stehen sie sichtbar im Text.
 const SETUP_TEMPLATES = {
@@ -65,8 +66,6 @@ const SETUP_TEMPLATES = {
     sections: [["Gedanken", "Thoughts"], ["Zusammenhänge", "Connections"], ["Anwenden", "Apply"]] },
   Journal: { type: "journal", tag: "journal", dayQuote: true, props: [["kernaussage"], ["date", "date"], ["mood"], ["related", "list"]],
     sections: [["Heute", "Today"], ["Gedanken", "Thoughts"], ["Dankbar für", "Grateful for", "- \n- \n- "]] },
-  Person: { type: "person", tag: "people", props: [["kernaussage"], ["relation"], ["birthday"], ["related", "list"]],
-    sections: [["Was uns verbindet", "What connects us"], ["Merken", "Remember"]] },
   Story: { type: "story", tag: "stories", props: [["kernaussage"], ["kind"], ["date", "date"], ["place"], ["people", "list"], ["related", "list"]],
     sections: [["Was ist passiert?", "What happened?"], ["Warum ich sie nicht vergessen will", "Why I want to remember it"]] },
   Recipe: { type: "recipe", tag: "recipes", props: [["kernaussage"], ["from"], ["servings"], ["time"], ["quellen", "list"]],
@@ -88,11 +87,11 @@ const SETUP_TEMPLATES = {
 };
 // Ordner → Vorlage (für Templater) und Farbthema je Vorlage
 const SETUP_FOLDER_TEMPLATES = {
-  "00 Inbox": "Note", "10 Reflect/Journal": "Journal", "10 Reflect/Career": "Note", "20 Connect/Family": "Person", "20 Connect/Lovely Stories": "Story",
+  "00 Inbox": "Note", "10 Reflect/Journal": "Journal", "10 Reflect/Career": "Note", "20 Connect/Family": "Note", "20 Connect/Lovely Stories": "Story",
   "20 Connect/Recipes": "Recipe", "30 Projects": "Project", "40 Quotes": "Quote", "50 Media/Books": "Book", "50 Media/Movies & Series": "Movie",
   "50 Media/Podcasts & Audiobooks": "Podcast", "50 Media/Articles": "Article", "60 Write": "Write", "80 Admin": "Note",
 };
-const SETUP_TEMPLATE_THEMES = { Journal: "ocker", Person: "rose", Story: "mint", Recipe: "blau", Project: "salbei", Book: "blau", Movie: "lavendel", Podcast: "mokka", Article: "sand", Write: "salbei" };
+const SETUP_TEMPLATE_THEMES = { Journal: "ocker", Story: "mint", Recipe: "blau", Project: "salbei", Book: "blau", Movie: "lavendel", Podcast: "mokka", Article: "sand", Write: "salbei" };
 const SETUP_SYSTEM = { templates: "99 System/Templates", attachments: "99 System/Attachments" };
 
 const yamlStr = (v) => JSON.stringify(String(v));

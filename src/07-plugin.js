@@ -36,6 +36,7 @@ module.exports = class QuoteCardPlugin extends Plugin {
     this.settings.categoryThemes = Object.assign({}, this.settings.categoryThemes);
     this.settings.notes.folderThemes = Object.assign({}, this.settings.notes.folderThemes);
     this.settings.notes.folderColors = Object.assign({}, this.settings.notes.folderColors);
+    this.settings.notes.icons = Object.fromEntries(Object.entries(cleanIcons(this.settings.notes.icons)).map(([k, ic]) => [k, storedIcon(ic)]));
     if (this.settings.shareFolder === "_assets/Quotes geteilt") this.settings.shareFolder = DEFAULTS.shareFolder;
     this.settings = { ...this.settings, ...firstRunSettings(stored) };
     this.quoteViews = new Set();
@@ -172,6 +173,9 @@ module.exports = class QuoteCardPlugin extends Plugin {
       }
       if (moved) void this.saveSettings();
     }));
+    // Symbole vor Ordnern und Dateien (wie Iconize)
+    this.icons = new FolderIcons(this);
+    this.icons.load();
     // Beim Öffnen die Karte zeigen, nicht ihren Code
     this.cursorGuard = new CursorGuard(this);
     this.cursorGuard.load();
@@ -234,6 +238,7 @@ module.exports = class QuoteCardPlugin extends Plugin {
 
   onunload() {
     if (this.media) this.media.unload();
+    if (this.icons) this.icons.unload();
     this.app.workspace.iterateAllLeaves((leaf) => {
       const view = leaf.view;
       if (view && view.qcShareAction) { view.qcShareAction.remove(); delete view.qcShareAction; }
@@ -318,6 +323,7 @@ module.exports = class QuoteCardPlugin extends Plugin {
   async saveSettings() {
     await this.saveData(this.settings);
     this.applyStyles();
+    if (this.icons) this.icons.refresh(true);
     // Offene Köpfe und Zitatkarten sofort im neuen Thema zeichnen
     for (const h of this.headers) h.render();
     for (const f of this.footers) f.render();

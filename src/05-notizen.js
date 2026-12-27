@@ -281,10 +281,12 @@ const NOTE_DEFAULTS = {
   folderThemes: {},
   // Eigene Farben pro Ordner: { "40 Quotes": { light: "#…", dark: "#…" } }, gehen vor dem Farbthema
   folderColors: {},
+  // Symbole vor Ordnern und Dateien in der Dateiliste: { "10 Reflect": { icon: "🧠" }, "Home.md": { icon: "house", color: "#…" } }
+  icons: {},
   templateThemes: {
     Write: "salbei", Buch: "blau", Reflexion: "blau", Rezept: "blau",
     Journal: "ocker", Jahresrückblick: "ocker", Everyday: "sand", Note: "sand",
-    Code: "lavendel", Person: "rose", Brief: "rose", Story: "mint",
+    Code: "lavendel", Brief: "rose", Story: "mint",
   },
 };
 

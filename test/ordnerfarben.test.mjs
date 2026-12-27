@@ -16,8 +16,8 @@ const plugin = (folderThemes, more = {}) => ({ settings: { ...lib.DEFAULTS, quot
 
 test("Ordnerfarbe: geht vor Vorlage und Block, gilt auch in Unterordnern", () => {
   const p = plugin({ "20 Connect": "salbei" });
-  assert.equal(lib.noteTheme(p, { vorlage: "Person" }, "blau", "20 Connect/Contacts/Anna.md"), "salbei");
-  assert.equal(lib.noteTheme(p, { vorlage: "Person" }, "blau", "10 Reflect/Anna.md"), "rose", "andere Ordner wie bisher");
+  assert.equal(lib.noteTheme(p, { vorlage: "Brief" }, "blau", "20 Connect/Contacts/Anna.md"), "salbei");
+  assert.equal(lib.noteTheme(p, { vorlage: "Brief" }, "blau", "10 Reflect/Anna.md"), "rose", "andere Ordner wie bisher");
   assert.equal(lib.noteTheme(p, {}, "blau", "10 Reflect/Anna.md"), "blau");
   assert.equal(lib.noteTheme(p, {}, "", "Home.md"), "sand", "ohne Ordner");
   assert.equal(lib.noteTheme(p, {}, "", undefined), "sand");

@@ -34,7 +34,7 @@ test("Grundsystem: Ordner, Vorlagen, Listen und Startseite", () => {
     "30 Projects", "40 Quotes", "50 Media/Books", "50 Media/Movies & Series", "50 Media/Podcasts & Audiobooks", "50 Media/Articles", "99 System/Templates", "99 System/Attachments"])
     assert.ok(p.folders.includes(f), "Ordner " + f);
   assert.ok(!p.folders.includes("60 Write") && !p.folders.includes("80 Admin"));
-  assert.deepEqual(p.templates.sort(), ["Article", "Book", "Journal", "Movie", "Note", "Person", "Podcast", "Project", "Quote", "Recipe", "Story"]);
+  assert.deepEqual(p.templates.sort(), ["Article", "Book", "Journal", "Movie", "Note", "Podcast", "Project", "Quote", "Recipe", "Story"]);
   assert.deepEqual(p.files.filter((f) => f.kind === "list").map((f) => f.path).sort(),
     ["30 Projects/Project List.base", "40 Quotes/Quote List.base", "50 Media/Listening List.base", "50 Media/Reading List.base", "50 Media/Watching List.base"]);
   const home = p.files.find((f) => f.path === "Home.md").content;
@@ -218,5 +218,13 @@ test("Zitate: Überschrift nach der Karte ist H3, in Vorlage und Startzitaten; a
     assert.equal(quotes.length, 101);
     for (const f of quotes) assert.ok(f.content.includes("```quote-card\n```\n\n### " + head + "\n"), f.path);
     assert.ok(p.files.filter((f) => f.kind === "template" && !f.path.endsWith("/Quote Template.md")).every((f) => /^## /m.test(f.content) && !/^### /m.test(f.content)));
+  }
+});
+
+test("Keine Vorlage für Personen im öffentlichen Plugin", () => {
+  for (const lang of ["de", "en"]) {
+    const p = lib.setupPlan({ lang, topics: BASIC, today: "2026-11-11" });
+    assert.ok(!p.templates.includes("Person"), lang);
+    for (const f of p.files) assert.doesNotMatch(f.content || "", /^(relation|birthday): /m, f.path);
   }
 });
