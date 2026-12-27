@@ -40,7 +40,7 @@ function cleanIcon(v) {
   if (!icon || icon.length > 16) return null;
   if (ICON_NAME.test(icon)) return { icon, kind: "lucide", color: ownHex(v && v.color) };
   // Emoji: kein reines ASCII (Ziffern allein sind kein Symbol), keine Buchstaben, Leer- oder Steuerzeichen
-  if (/^[\x00-\x7f]+$/.test(icon) || /[A-Za-z\s\p{Cc}<>&"'`\\]/u.test(icon)) return null;
+  if (/^\p{ASCII}+$/u.test(icon) || /[A-Za-z\s\p{Cc}<>&"'`\\]/u.test(icon)) return null;
   return { icon, kind: "emoji", color: "" };
 }
 // Nur gültige Einträge, keine Sondernamen
